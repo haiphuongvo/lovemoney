@@ -107,7 +107,7 @@
           <i data-lucide="wallet" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="font-bold text-slate-900 text-base leading-tight">Sổ Thu Chi <span class="text-[10px] font-bold text-misa-600 bg-blue-50 px-1.5 py-0.5 rounded ml-0.5">V13</span></h1>
+          <h1 class="font-bold text-slate-900 text-base leading-tight">Sổ Thu Chi <span class="text-[10px] font-bold text-misa-600 bg-blue-50 px-1.5 py-0.5 rounded ml-0.5">V15</span></h1>
           <p class="text-[11px] text-slate-500 font-medium">Thu chi • Sổ nợ • Tài sản</p>
         </div>
       </div>
@@ -200,8 +200,11 @@
         <!-- VIEW 1: DASHBOARD -->
         <section id="view-dashboard" class="view-section space-y-5 anim-fade">
           <div id="firstSyncBanner" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-            <span class="font-medium">Đã gắn sẵn Google Sheet (<strong>8.203 GD</strong> + <strong>7 khoản nợ MISA</strong>). Bấm để đẩy dữ liệu từ trình duyệt lên Sheet.</span>
-            <button type="button" id="bannerSyncBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold whitespace-nowrap">Đẩy lên Sheet ngay</button>
+            <span id="bannerSyncText" class="font-medium">Đồng bộ 2 chiều giữa các thiết bị đã sẵn sàng (<strong>8.203 GD</strong> + <strong>7 khoản nợ MISA</strong>).</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="bannerPullBtn" class="px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold whitespace-nowrap">Tải bản mới</button>
+              <button type="button" id="bannerSyncBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold whitespace-nowrap">Đẩy lên Sheet</button>
+            </div>
           </div>
           <!-- Pending Notifications Alert Banner -->
           <div id="pendingAlertBanner" class="hidden bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1273,7 +1276,8 @@
           <div class="flex gap-2">
             <input id="sheetTokenInput" type="text" placeholder="SECRET_TOKEN" class="flex-1 px-3 py-2 text-xs bg-white border border-emerald-200 rounded-lg focus:outline-none" />
             <button id="saveSheetCfgBtn" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Lưu</button>
-            <button id="syncNowSheetBtn" type="button" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap">Đồng bộ ngay</button>
+            <button id="pullCloudSheetBtn" type="button" class="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap">Tải về</button>
+            <button id="syncNowSheetBtn" type="button" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap">Đẩy lên</button>
           </div>
         </div>
 
@@ -1496,7 +1500,10 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'so_thu_chi_misa_v13';
+      const STORAGE_KEY = 'so_thu_chi_misa_v14';
+      const SYNC_TS_KEY = 'so_thu_chi_misa_v14_updated_at';
+      let lastSyncedAt = '';
+      try { lastSyncedAt = localStorage.getItem(SYNC_TS_KEY) || ''; } catch (e) {}
 
       const DEFAULT_CATEGORIES = [
         { id: 'food', name: 'Ăn uống', type: 'expense', icon: 'utensils', color: '#f97316' },
@@ -1724,29 +1731,103 @@
         }
       }
 
+      function setLastSyncedAt(ts) {
+        lastSyncedAt = ts || '';
+        try { localStorage.setItem(SYNC_TS_KEY, lastSyncedAt); } catch (e) {}
+      }
+
+      async function pullFullStateFromCloud(silent = false) {
+        if (!sheetCfg.url || !sheetCfg.url.startsWith('https://')) {
+          if (!silent) showToast('Vui lòng nhập URL Web App Google Apps Script hợp lệ.');
+          return false;
+        }
+        const sep = sheetCfg.url.includes('?') ? '&' : '?';
+        const tokenParam = `token=${encodeURIComponent(sheetCfg.token || '')}`;
+        try {
+          if (silent) {
+            const metaRes = await fetch(`${sheetCfg.url}${sep}action=get_meta&${tokenParam}`);
+            const meta = await metaRes.json().catch(() => null);
+            if (!meta || !meta.ok) return false;
+            if (!meta.updatedAt || (lastSyncedAt && meta.updatedAt <= lastSyncedAt)) return false;
+          }
+          const res = await fetch(`${sheetCfg.url}${sep}action=get_state&${tokenParam}`);
+          const payload = await res.json().catch(() => null);
+          if (!payload || !payload.ok) {
+            if (!silent) showToast('Lỗi tải dữ liệu: ' + (payload && payload.error ? payload.error : 'Kiểm tra Apps Script V6 & Token'));
+            return false;
+          }
+          if (payload.empty || !payload.data || !Array.isArray(payload.data.wallets)) {
+            if (!silent) showToast('Trên Google Drive chưa có bản lưu nào. Hãy bấm "Đẩy lên Sheet" lần đầu trước!');
+            return false;
+          }
+          state = payload.data;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          if (payload.updatedAt) setLastSyncedAt(payload.updatedAt);
+          renderAll();
+          const bText = document.getElementById('bannerSyncText');
+          if (bText && payload.updatedAt) {
+            const tStr = new Date(payload.updatedAt).toLocaleString('vi-VN');
+            bText.innerHTML = `Đã đồng bộ 2 chiều mới nhất lúc <strong>${tStr}</strong> (${state.transactions.length} GD).`;
+          }
+          showToast(silent ? 'Đã tự động tải bản mới nhất từ thiết bị khác!' : `Đã tải bản mới nhất (${state.transactions.length} GD)!`);
+          return true;
+        } catch (err) {
+          if (!silent) showToast('Chưa tải được dữ liệu (hãy chắc chắn đã cập nhật Apps Script V6 & cấp quyền Drive).');
+          return false;
+        }
+      }
+
+      async function pushFullStateToCloud(force = false, showFeedback = false) {
+        if (!sheetCfg.url || !sheetCfg.url.startsWith('https://')) return;
+        const nowIso = new Date().toISOString();
+        const baseTs = lastSyncedAt;
+        try {
+          const res = await fetch(sheetCfg.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'sync_state',
+              token: sheetCfg.token || '',
+              updatedAt: nowIso,
+              baseUpdatedAt: force ? '' : baseTs,
+              force: force,
+              summary: {
+                netWorth: getNetWorthStats().netWorth,
+                walletsCount: state.wallets.length,
+                txCount: state.transactions.length,
+                debtsCount: state.debts.length,
+                assetsCount: state.assets.length
+              },
+              data: state
+            })
+          });
+          const out = await res.json().catch(() => null);
+          if (out && out.conflict) {
+            showToast('Thiết bị khác có bản mới hơn! Đang tự tải về để tránh ghi đè...');
+            await pullFullStateFromCloud(false);
+            return;
+          }
+          if (out && out.ok) {
+            setLastSyncedAt(out.updatedAt || nowIso);
+            const bText = document.getElementById('bannerSyncText');
+            if (bText) {
+              const tStr = new Date(lastSyncedAt).toLocaleString('vi-VN');
+              bText.innerHTML = `Đã đồng bộ 2 chiều mới nhất lúc <strong>${tStr}</strong> (${state.transactions.length} GD).`;
+            }
+            if (showFeedback) showToast(`Đã đồng bộ ${state.transactions.length} giao dịch lên Sheet & Drive!`);
+          } else if (showFeedback) {
+            showToast('Phản hồi lỗi từ Sheet: ' + (out && out.error ? out.error : 'Kiểm tra Apps Script V6/Token'));
+          }
+        } catch (err) {
+          if (showFeedback) showToast('Đã gửi yêu cầu (nếu Sheet chưa đổi, hãy kiểm tra Apps Script V6, quyền Drive & Truy cập: Bất kỳ ai).');
+        }
+      }
+
       let sheetAutoTimer = null;
       function scheduleAutoSyncSheet() {
         if (!sheetCfg.url || !sheetCfg.url.startsWith('https://')) return;
         clearTimeout(sheetAutoTimer);
-        sheetAutoTimer = setTimeout(() => {
-          pushActionToSheet({
-            action: 'sync_state',
-            updatedAt: new Date().toISOString(),
-            summary: {
-              netWorth: getNetWorthStats().netWorth,
-              walletsCount: state.wallets.length,
-              txCount: state.transactions.length,
-              debtsCount: state.debts.length,
-              assetsCount: state.assets.length
-            },
-            data: state
-          });
-          const el = document.getElementById('sheetSyncStatus');
-          if (el) {
-            el.textContent = 'Đang tự động cập nhật';
-            el.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-          }
-        }, 1200);
+        sheetAutoTimer = setTimeout(() => { pushFullStateToCloud(false, false); }, 1200);
       }
 
       function saveState() {
@@ -1898,7 +1979,7 @@
         const categoryId = guessCategory(note + ' ' + text, type);
         let wallet = state.wallets.find(w => w.name.toLowerCase().includes(bank.toLowerCase())) || state.wallets.find(w => w.kind === 'bank') || state.wallets[0];
 
-        return { id: genId('n'), status: 'pending', bank, raw: text, type, amount, categoryId, walletId: wallet.id, date, note: note || `Biến động ${bank}` };
+        return { id: genId('n'), status: 'pending', bank, raw: text, type, amount, categoryId, walletId: wallet.id, date, note: '', content: note || `Biến động ${bank}` };
       }
 
       function guessCategory(text, type) {
@@ -2375,7 +2456,7 @@
                     <span class="text-[11px] font-semibold ${n.status === 'approved' ? 'text-emerald-600' : 'text-slate-500'}">${n.status === 'approved' ? '✓ Đã duyệt' : 'Đã bỏ qua'}</span>
                     <span class="text-[11px] text-slate-400">${n.date}</span>
                   </div>
-                  <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(n.note)}</p>
+                  <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml([n.note, n.content].filter(Boolean).join(' — '))}</p>
                 </div>
                 <div class="flex items-center gap-3 shrink-0">
                   <span class="text-sm font-bold ${n.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${n.type === 'income' ? '+' : '-'}${fmtVND(n.amount)}</span>
@@ -2399,11 +2480,14 @@
                 <input type="date" data-nf="date" data-nid="${n.id}" value="${n.date}" class="text-[11px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50" />
               </div>
               <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-500 font-mono break-words">"${escapeHtml(n.raw)}"</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Số tiền</label><input type="number" data-nf="amount" data-nid="${n.id}" value="${n.amount}" class="w-full px-2.5 py-1.5 text-sm font-bold rounded-lg border border-slate-200 bg-white ${n.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}" /></div>
                 <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Danh mục</label><select data-nf="categoryId" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${catOpts}</select></div>
                 <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Ví</label><select data-nf="walletId" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${walletOpts}</select></div>
-                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Ghi chú</label><input type="text" data-nf="note" data-nid="${n.id}" value="${escapeHtml(n.note)}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white" /></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Ghi chú</label><input type="text" data-nf="note" data-nid="${n.id}" value="${escapeHtml(n.note || '')}" placeholder="Tự nhập ghi chú của bạn..." class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white" /></div>
+                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Nội dung</label><input type="text" data-nf="content" data-nid="${n.id}" value="${escapeHtml(n.content !== undefined ? n.content : '')}" placeholder="Nội dung từ ảnh ngân hàng" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-700" /></div>
               </div>
               <div class="flex items-center justify-end gap-2 pt-1">
                 <button data-ignore-notif="${n.id}" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold">Bỏ qua</button>
@@ -2929,7 +3013,8 @@
       document.getElementById('approveAllBtn').addEventListener('click', () => {
         const pending = state.notifQueue.filter(n => n.status === 'pending');
         pending.forEach(n => {
-          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: n.note };
+          const combinedNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
+          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: combinedNote };
           state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
           pushActionToSheet({ action: 'approve', id: n.id, tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(tx.walletId)?.name || '' } });
         });
@@ -2944,7 +3029,8 @@
         if (app) {
           const n = state.notifQueue.find(i => i.id === app.dataset.approveNotif && i.status === 'pending');
           if (n && Number(n.amount) > 0) {
-            const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: n.note };
+            const combinedNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
+          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: combinedNote };
             state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
             pushActionToSheet({ action: 'approve', id: n.id, tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(tx.walletId)?.name || '' } });
             saveState(); renderAll(); showToast('Đã duyệt & ghi vào sổ!');
@@ -2958,7 +3044,7 @@
           const n = state.notifQueue.find(i => i.id === tog.dataset.toggleNtype);
           if (n) {
             n.type = n.type === 'income' ? 'expense' : 'income';
-            n.categoryId = guessCategory(n.note + ' ' + n.raw, n.type);
+            n.categoryId = guessCategory((n.note || '') + ' ' + (n.content || '') + ' ' + (n.raw || ''), n.type);
             saveState(); renderAll();
           }
           return;
@@ -3246,52 +3332,48 @@
           sheetCfg.url = document.getElementById('sheetUrlInput').value.trim();
           sheetCfg.token = document.getElementById('sheetTokenInput').value.trim();
           saveSheetCfg();
-          if (!sheetCfg.url || !sheetCfg.url.startsWith('https://')) {
-            showToast('Vui lòng nhập URL Web App Google Apps Script hợp lệ.');
-            return;
-          }
-          const origTxt = syncNowBtn.textContent;
-          syncNowBtn.textContent = 'Đang gửi...';
+          const orig = syncNowBtn.textContent;
+          syncNowBtn.textContent = 'Đang đẩy...';
           syncNowBtn.disabled = true;
-          try {
-            const res = await fetch(sheetCfg.url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'sync_state',
-                token: sheetCfg.token || '',
-                updatedAt: new Date().toISOString(),
-                summary: {
-                  netWorth: getNetWorthStats().netWorth,
-                  walletsCount: state.wallets.length,
-                  txCount: state.transactions.length,
-                  debtsCount: state.debts.length,
-                  assetsCount: state.assets.length
-                },
-                data: state
-              })
-            });
-            const out = await res.json().catch(() => null);
-            if (out && out.ok) {
-              showToast(`Đã đồng bộ ${state.transactions.length} giao dịch lên Google Sheet!`);
-            } else {
-              showToast('Phản hồi lỗi từ Sheet: ' + (out && out.error ? out.error : 'Kiểm tra Token/Apps Script V4'));
-            }
-          } catch (err) {
-            showToast('Đã gửi yêu cầu đồng bộ (nếu Sheet chưa cập nhật, hãy kiểm tra Apps Script V4 và quyền Truy cập: Bất kỳ ai).');
-          } finally {
-            syncNowBtn.textContent = origTxt;
-            syncNowBtn.disabled = false;
-          }
+          await pushFullStateToCloud(true, true);
+          syncNowBtn.textContent = orig;
+          syncNowBtn.disabled = false;
         });
       }
-
+      const pullCloudBtn = document.getElementById('pullCloudSheetBtn');
+      if (pullCloudBtn) {
+        pullCloudBtn.addEventListener('click', async () => {
+          sheetCfg.url = document.getElementById('sheetUrlInput').value.trim();
+          sheetCfg.token = document.getElementById('sheetTokenInput').value.trim();
+          saveSheetCfg();
+          const orig = pullCloudBtn.textContent;
+          pullCloudBtn.textContent = 'Đang tải...';
+          pullCloudBtn.disabled = true;
+          await pullFullStateFromCloud(false);
+          pullCloudBtn.textContent = orig;
+          pullCloudBtn.disabled = false;
+        });
+      }
       const bannerSyncBtn = document.getElementById('bannerSyncBtn');
-      if (bannerSyncBtn && syncNowBtn) {
-        bannerSyncBtn.addEventListener('click', () => {
-          bannerSyncBtn.textContent = 'Đang gửi...';
-          syncNowBtn.click();
-          setTimeout(() => { bannerSyncBtn.textContent = 'Đẩy lên Sheet ngay'; }, 2500);
+      if (bannerSyncBtn) {
+        bannerSyncBtn.addEventListener('click', async () => {
+          const orig = bannerSyncBtn.textContent;
+          bannerSyncBtn.textContent = 'Đang đẩy...';
+          bannerSyncBtn.disabled = true;
+          await pushFullStateToCloud(true, true);
+          bannerSyncBtn.textContent = orig;
+          bannerSyncBtn.disabled = false;
+        });
+      }
+      const bannerPullBtn = document.getElementById('bannerPullBtn');
+      if (bannerPullBtn) {
+        bannerPullBtn.addEventListener('click', async () => {
+          const orig = bannerPullBtn.textContent;
+          bannerPullBtn.textContent = 'Đang tải...';
+          bannerPullBtn.disabled = true;
+          await pullFullStateFromCloud(false);
+          bannerPullBtn.textContent = orig;
+          bannerPullBtn.disabled = false;
         });
       }
 
@@ -3752,6 +3834,7 @@
         const ctSel = document.getElementById('txContact');
         if (ctSel) ctSel.innerHTML = `<option value="">-- Không chọn --</option>` + (state.contacts || []).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
         renderAll();
+      setTimeout(() => { pullFullStateFromCloud(true); }, 1500);
       });
       document.getElementById('contactCancelEditBtn').addEventListener('click', () => {
         document.getElementById('contactEditId').value = ''; document.getElementById('contactForm').reset();
