@@ -107,7 +107,7 @@
           <i data-lucide="wallet" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="font-bold text-slate-900 text-base leading-tight">Sổ Thu Chi <span class="text-[10px] font-bold text-misa-600 bg-blue-50 px-1.5 py-0.5 rounded ml-0.5">V17</span></h1>
+          <h1 class="font-bold text-slate-900 text-base leading-tight">Sổ Thu Chi <span class="text-[10px] font-bold text-misa-600 bg-blue-50 px-1.5 py-0.5 rounded ml-0.5">V18</span></h1>
           <p class="text-[11px] text-slate-500 font-medium">Thu chi • Sổ nợ • Tài sản</p>
         </div>
       </div>
@@ -1600,7 +1600,6 @@
       }
 
       let state = loadState();
-      hydrateSubCategories();
       let currentView = 'dashboard';
       let currentYear = 2026;
       let currentMonth = 12;
@@ -1918,7 +1917,7 @@
         }
         state.categories.forEach(c => {
           if (!Array.isArray(c.children)) {
-            c.children = MISA_SUBCATS_SEED[c.id] ? [...MISA_SUBCATS_SEED[c.id]] : [];
+            c.children = (typeof MISA_SUBCATS_SEED !== 'undefined' && MISA_SUBCATS_SEED[c.id]) ? [...MISA_SUBCATS_SEED[c.id]] : [];
           }
         });
       }
@@ -3966,7 +3965,6 @@
         const ctSel = document.getElementById('txContact');
         if (ctSel) ctSel.innerHTML = `<option value="">-- Không chọn --</option>` + (state.contacts || []).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
         renderAll();
-      setTimeout(() => { pullFullStateFromCloud(true); }, 1500);
       });
       document.getElementById('contactCancelEditBtn').addEventListener('click', () => {
         document.getElementById('contactEditId').value = ''; document.getElementById('contactForm').reset();
@@ -4274,8 +4272,10 @@
         }
       });
 
+      hydrateSubCategories();
       applyDarkMode();
       switchView('dashboard');
+      setTimeout(() => { pullFullStateFromCloud(true); }, 1500);
     })();
   </script>
 </body>
