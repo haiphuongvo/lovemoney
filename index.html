@@ -107,7 +107,7 @@
           <i data-lucide="wallet" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="font-bold text-slate-900 text-base leading-tight">Sổ Thu Chi <span class="text-[10px] font-bold text-misa-600 bg-blue-50 px-1.5 py-0.5 rounded ml-0.5">V15</span></h1>
+          <h1 class="font-bold text-slate-900 text-base leading-tight">Sổ Thu Chi <span class="text-[10px] font-bold text-misa-600 bg-blue-50 px-1.5 py-0.5 rounded ml-0.5">V17</span></h1>
           <p class="text-[11px] text-slate-500 font-medium">Thu chi • Sổ nợ • Tài sản</p>
         </div>
       </div>
@@ -846,6 +846,16 @@
               <option value="">-- Không chọn --</option>
             </select>
           </div>
+        </div>
+        <div id="txSubCategoryWrap" class="hidden space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-[11px] font-bold text-slate-600">Danh mục con</label>
+            <div class="flex items-center gap-1">
+              <input id="txQuickAddSubInput" type="text" placeholder="+ Thêm mục con" class="w-28 px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none" />
+              <button type="button" id="txQuickAddSubBtn" class="px-2 py-1 rounded-lg bg-misa-500 text-white text-[11px] font-bold">Thêm</button>
+            </div>
+          </div>
+          <div id="txSubCategoryPills" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1590,6 +1600,7 @@
       }
 
       let state = loadState();
+      hydrateSubCategories();
       let currentView = 'dashboard';
       let currentYear = 2026;
       let currentMonth = 12;
@@ -1762,6 +1773,7 @@
           }
           state = payload.data;
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          hydrateSubCategories();
           if (payload.updatedAt) setLastSyncedAt(payload.updatedAt);
           renderAll();
           const bText = document.getElementById('bannerSyncText');
@@ -1897,8 +1909,66 @@
         return { cashTotal, assetsTotal, assetsCost, assetsPnL: assetsTotal - assetsCost, lentRemaining, borrowedRemaining, netWorth };
       }
 
+      const MISA_SUBCATS_SEED = {"exp_an_uong":["Ăn chung","Ăn chung em","Ăn hàng cty","Ăn sáng","Ăn tối","Ăn trưa","Ăn vặt","Cafe","Đi chợ/siêu thị","Gạo","Nhậu nhẹt","Ship đồ ăn tiệm","Sữa, phô mai, sữa chua","Tiền chung","Trái cây","Uống chung"],"exp_cho_vay":[],"exp_dich_vu_sinh_hoat":["Cho trai ăn","Điện","Điện thoại cố định","Điện thoại di động","Gas","Internet","Làm giấy tờ","Nước","Nước uống","Pet","Phí ngân hàng","Phụ kiện điện thoại, điện tử","Rác","Thuê người giúp việc","Trọ","Truyền hình","Xà phòng"],"exp_di_lai":["Bảo hiểm xe","Gửi xe","Rửa xe","Sửa chữa, bảo dưỡng xe","Taxi/thuê xe","Upwork fee","Xăng xe"],"exp_hieu_hi":["Ba","Biếu tặng","Cha","Cưới xin","Love her","Ma chay","Thăm hỏi"],"exp_huong_thu":["Chung","Du lịch","Làm đẹp","Mỹ phẩm","Phim ảnh ca nhạc","Vui chơi giải trí"],"exp_linh_tinh":["Tiền ngu cty"],"exp_ngan_hang":["Phí chuyển khoản","Thanh toán thẻ"],"exp_nha_cua":["Dọn dẹp nhà cửa","Mua sắm đồ đạc","Sửa chữa nhà cửa","Thuê nhà","Xây dựng"],"exp_phat_trien_ban_than":["Bảo hiểm","Để dành","Finhay","Giao lưu, quan hệ","Học hành","Lấy chồng","Máy tính","Mua vàng","Sách vở","Tikop anh Quân"],"exp_suc_khoe":["Khám chữa bệnh","Thể thao","Thuốc men"],"exp_tien_ra":[],"exp_tra_no":[],"exp_trang_phuc":["Giầy dép","Phụ kiện khác","Quần áo"],"exp_con_cai":["Đồ chơi"],"inc_duoc_cho_tang":["Anh Quân","Tip"]};
+      let selectedTxSubCat = '';
+      function hydrateSubCategories() {
+        if (!state || !Array.isArray(state.categories)) return;
+        if (!state.categories.some(c => c.id === 'exp_mua_tai_san')) {
+          state.categories.push({ id: 'exp_mua_tai_san', name: 'Mua tài sản', type: 'expense', icon: 'trending-up', color: '#059669', children: [] });
+        }
+        state.categories.forEach(c => {
+          if (!Array.isArray(c.children)) {
+            c.children = MISA_SUBCATS_SEED[c.id] ? [...MISA_SUBCATS_SEED[c.id]] : [];
+          }
+        });
+      }
+      function renderTxSubCategoryPills(parentCatId, selectedVal) {
+        const wrap = document.getElementById('txSubCategoryWrap');
+        const box = document.getElementById('txSubCategoryPills');
+        if (!wrap || !box) return;
+        if (currentTxType === 'transfer') { wrap.classList.add('hidden'); selectedTxSubCat = ''; return; }
+        const cat = state.categories.find(c => c.id === parentCatId);
+        if (!cat) { wrap.classList.add('hidden'); selectedTxSubCat = ''; return; }
+        const kids = Array.isArray(cat.children) ? cat.children : [];
+        selectedTxSubCat = selectedVal || '';
+        wrap.classList.remove('hidden');
+        const pillCls = (act) => act
+          ? 'px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-misa-500 text-white border border-misa-500 transition'
+          : 'px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 text-slate-700 border border-slate-200 transition';
+        box.innerHTML = `<button type="button" data-pick-subcat="" class="${pillCls(!selectedTxSubCat)}">Chung</button>`
+          + kids.map(k => `<button type="button" data-pick-subcat="${escapeHtml(k)}" class="${pillCls(selectedTxSubCat === k)}">${escapeHtml(k)}</button>`).join('');
+      }
+      const LEGACY_CAT_MAP = {
+        food: 'exp_an_uong',
+        transport: 'exp_di_lai',
+        shopping: 'exp_trang_phuc',
+        bills: 'exp_dich_vu_sinh_hoat',
+        housing: 'exp_nha_cua',
+        entertainment: 'exp_huong_thu',
+        health: 'exp_suc_khoe',
+        education: 'exp_phat_trien_ban_than',
+        debt_out: 'exp_cho_vay',
+        other_exp: 'exp_linh_tinh',
+        salary: 'inc_luong',
+        bonus: 'inc_thuong',
+        freelance: 'inc_khac',
+        interest: 'inc_lai_tiet_kiem',
+        debt_in: 'inc_thu_no',
+        other_inc: 'inc_khac'
+      };
+      function resolveCatId(id, fallbackType) {
+        const mapped = LEGACY_CAT_MAP[id] || id;
+        if (state.categories.some(c => c.id === mapped)) return mapped;
+        const fb = state.categories.find(c => c.type === (fallbackType || 'expense')) || state.categories[0];
+        return fb ? fb.id : 'exp_linh_tinh';
+      }
       function getCategory(id) {
-        return state.categories.find(c => c.id === id) || state.categories.find(c => c.id === 'other_exp');
+        const mapped = LEGACY_CAT_MAP[id] || id;
+        return state.categories.find(c => c.id === mapped)
+          || state.categories.find(c => c.id === 'exp_linh_tinh')
+          || state.categories.find(c => c.type === 'expense')
+          || state.categories[0]
+          || { id: 'exp_linh_tinh', name: 'Khác', type: 'expense', icon: 'tag', color: '#64748b' };
       }
       function getWallet(id) {
         return state.wallets.find(w => w.id === id) || state.wallets[0];
@@ -1983,21 +2053,20 @@
       }
 
       function guessCategory(text, type) {
-        const s = text.toLowerCase();
+        const s = (text || '').toLowerCase();
         if (type === 'income') {
-          if (/luong|salary/.test(s)) return 'salary';
-          if (/thuong|hoa hong|bonus/.test(s)) return 'bonus';
-          if (/du an|freelance|thiet ke|thanh toan/.test(s)) return 'freelance';
-          if (/lai|tiet kiem/.test(s)) return 'interest';
-          return 'other_inc';
+          if (/luong|salary/.test(s)) return resolveCatId('inc_luong', 'income');
+          if (/thuong|hoa hong|bonus/.test(s)) return resolveCatId('inc_thuong', 'income');
+          if (/lai|tiet kiem/.test(s)) return resolveCatId('inc_lai_tiet_kiem', 'income');
+          return resolveCatId('inc_khac', 'income');
         }
-        if (/highlands|phuc long|starbucks|coffee|ca phe|cafe|grabfood|shopeefood|com|pho|bun|tra sua|an/.test(s)) return 'food';
-        if (/grab|be|xanh sm|taxi|xang|petrolimex|ve xe/.test(s)) return 'transport';
-        if (/evn|dien|nuoc|internet|fpt|viettel|hoa don/.test(s)) return 'bills';
-        if (/shopee|lazada|tiki|winmart|coopmart|sieu thi|mua/.test(s)) return 'shopping';
-        if (/thue nha|chung cu|phong tro/.test(s)) return 'housing';
-        if (/cgv|netflix|spotify|phim|game/.test(s)) return 'entertainment';
-        return 'other_exp';
+        if (/highlands|phuc long|starbucks|coffee|ca phe|cafe|grabfood|shopeefood|com|pho|bun|tra sua|ca mai|an /.test(s)) return resolveCatId('exp_an_uong', 'expense');
+        if (/grab|be |xanh sm|taxi|xang|petrolimex|ve xe|gui xe/.test(s)) return resolveCatId('exp_di_lai', 'expense');
+        if (/evn|dien|nuoc|internet|fpt|viettel|hoa don|phi/.test(s)) return resolveCatId('exp_dich_vu_sinh_hoat', 'expense');
+        if (/shopee|lazada|tiki|winmart|coopmart|sieu thi|mua /.test(s)) return resolveCatId('exp_trang_phuc', 'expense');
+        if (/thue nha|chung cu|phong tro|xay nha/.test(s)) return resolveCatId('exp_nha_cua', 'expense');
+        if (/cgv|netflix|spotify|phim|game/.test(s)) return resolveCatId('exp_huong_thu', 'expense');
+        return resolveCatId('exp_linh_tinh', 'expense');
       }
 
       // Split raw OCR text from a full notification-center screenshot into individual bank notifications
@@ -2286,7 +2355,7 @@
         const isInc = tx.type === 'income', isTransfer = tx.type === 'transfer';
         const amountCls = isTransfer ? 'text-slate-700' : (isInc ? 'money-income' : 'money-expense');
         const sign = isTransfer ? '' : (isInc ? '+' : '-');
-        const dp = tx.date.split('-');
+        const dp = String(tx.date || '2026-01-01').split('-');
         const walletText = isTransfer && toW ? `${w?.name} → ${toW.name}` : (w?.name || '');
         return `
           <div data-edit-tx="${tx.id}" class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 cursor-pointer transition">
@@ -2296,7 +2365,7 @@
               </div>
               <div class="min-w-0">
                 <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(tx.note || cat.name)}</p>
-                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(cat.name)} • ${escapeHtml(walletText)}${getContact(tx.contactId) ? ' • <span class="text-misa-600 font-medium">' + escapeHtml(getContact(tx.contactId).name) + '</span>' : ''} • ${dp[2]}/${dp[1]}/${dp[0]}</p>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(cat.name)}${tx.subCategory ? ' › ' + escapeHtml(tx.subCategory) : ''} • ${escapeHtml(walletText)}${getContact(tx.contactId) ? ' • <span class="text-misa-600 font-medium">' + escapeHtml(getContact(tx.contactId).name) + '</span>' : ''} • ${dp[2]}/${dp[1]}/${dp[0]}</p>
               </div>
             </div>
             <span class="text-sm font-bold shrink-0 ${amountCls}">${hideBalance ? '••••' : sign + fmtVND(tx.amount)}</span>
@@ -2870,7 +2939,7 @@
         if (editTx) {
           document.getElementById('txWallet').value = editTx.walletId;
           if (editTx.toWalletId) document.getElementById('txToWallet').value = editTx.toWalletId;
-          if (editTx.categoryId && editTx.type !== 'transfer') document.getElementById('txCategory').value = editTx.categoryId;
+          if (editTx.categoryId && editTx.type !== 'transfer') { document.getElementById('txCategory').value = resolveCatId(editTx.categoryId, editTx.type); renderTxSubCategoryPills(document.getElementById('txCategory').value, editTx.subCategory || ''); }
           document.getElementById('txContact').value = editTx.contactId || '';
         } else if (options.walletId) document.getElementById('txWallet').value = options.walletId;
         document.getElementById('txAmountReadable').textContent = 'Sẽ lưu: ' + formatReadableVND(normalizeVndInput(document.getElementById('txAmount').value));
@@ -2901,7 +2970,13 @@
         document.getElementById('txToWalletGroup').classList.toggle('hidden', !isTransfer);
         document.getElementById('txWalletLabel').textContent = isTransfer ? 'Từ tài khoản/ví' : 'Tài khoản / Ví';
         if (!isTransfer) {
-          document.getElementById('txCategory').innerHTML = state.categories.filter(c => c.type === currentTxType).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+          const sel = document.getElementById('txCategory');
+          sel.innerHTML = state.categories.filter(c => c.type === currentTxType).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+          renderTxSubCategoryPills(sel.value, '');
+        } else {
+          const w = document.getElementById('txSubCategoryWrap');
+          if (w) w.classList.add('hidden');
+          selectedTxSubCat = '';
         }
       }
 
@@ -3219,10 +3294,10 @@
         if (currentTxType === 'transfer' && walletId === toWalletId) { showToast('Chọn 2 ví khác nhau.'); return; }
         if (editId) {
           const old = state.transactions.find(t => t.id === editId);
-          if (old) { applyTxEffect(old, -1); Object.assign(old, { type: currentTxType, amount, walletId, toWalletId, categoryId, date, note, contactId }); applyTxEffect(old, 1); }
+          if (old) { applyTxEffect(old, -1); Object.assign(old, { type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory: currentTxType === 'transfer' ? '' : selectedTxSubCat, date, note, contactId }); applyTxEffect(old, 1); }
           showToast('Đã cập nhật giao dịch!');
         } else {
-          const tx = { id: genId('t'), type: currentTxType, amount, walletId, toWalletId, categoryId, date, note, contactId };
+          const tx = { id: genId('t'), type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory: currentTxType === 'transfer' ? '' : selectedTxSubCat, date, note, contactId };
           state.transactions.unshift(tx); applyTxEffect(tx, 1);
           if (document.getElementById('txSaveAsTemplate').checked && currentTxType !== 'transfer') {
             state.templates = state.templates || [];
@@ -3233,6 +3308,27 @@
           showToast('Đã ghi chép giao dịch!');
         }
         saveState(); document.getElementById('txModal').classList.add('hidden'); renderAll();
+      });
+      document.getElementById('txCategory').addEventListener('change', (ev) => {
+        renderTxSubCategoryPills(ev.target.value, '');
+      });
+      document.getElementById('txSubCategoryPills').addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-pick-subcat]');
+        if (!b) return;
+        renderTxSubCategoryPills(document.getElementById('txCategory').value, b.dataset.pickSubcat);
+      });
+      document.getElementById('txQuickAddSubBtn').addEventListener('click', () => {
+        const inp = document.getElementById('txQuickAddSubInput');
+        const name = (inp.value || '').trim();
+        const catId = document.getElementById('txCategory').value;
+        const cat = state.categories.find(c => c.id === catId);
+        if (!name || !cat) return;
+        cat.children = Array.isArray(cat.children) ? cat.children : [];
+        if (!cat.children.includes(name)) cat.children.push(name);
+        inp.value = '';
+        saveState();
+        renderTxSubCategoryPills(catId, name);
+        showToast(`Đã thêm mục con "${name}"!`);
       });
       document.getElementById('txDeleteBtn').addEventListener('click', () => {
         const editId = document.getElementById('txEditId').value;
@@ -3290,7 +3386,7 @@
                 id: genId('t'),
                 type: diff > 0 ? 'income' : 'expense',
                 amount: Math.abs(diff),
-                categoryId: diff > 0 ? 'other_inc' : 'other_exp',
+                categoryId: diff > 0 ? resolveCatId('inc_khac', 'income') : resolveCatId('exp_linh_tinh', 'expense'),
                 walletId: w.id,
                 date: `${currentYear}-${String(currentMonth).padStart(2, '0')}-17`,
                 note: `Điều chỉnh đối soát số dư: ${w.name}`
@@ -3631,19 +3727,32 @@
         });
         renderCatColorPicker();
         const items = state.categories.filter(c => c.type === currentCatTab);
-        document.getElementById('catsListContainer').innerHTML = items.map(c => `
-          <div class="py-2.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${c.color}18;color:${c.color}">
-                <i data-lucide="${c.icon}" class="w-4 h-4"></i>
+        document.getElementById('catsListContainer').innerHTML = items.map(c => {
+          const kids = Array.isArray(c.children) ? c.children : [];
+          return `
+          <div class="py-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${c.color}18;color:${c.color}">
+                  <i data-lucide="${c.icon}" class="w-4 h-4"></i>
+                </div>
+                <span class="text-sm font-bold text-slate-800 truncate">${escapeHtml(c.name)}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${kids.length} con</span>
               </div>
-              <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</span>
+              <div class="flex gap-1.5 shrink-0">
+                <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg">Sửa</button>
+                <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Xóa</button>
+              </div>
             </div>
-            <div class="flex gap-1.5 shrink-0">
-              <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg">Sửa</button>
-              <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Xóa</button>
+            <div class="pl-10 space-y-1.5">
+              ${kids.length ? `<div class="flex flex-wrap gap-1.5">${kids.map((k, idx) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-medium text-slate-700">${escapeHtml(k)}<button type="button" data-del-subcat="${c.id}" data-sub-idx="${idx}" class="text-slate-400 hover:text-rose-600 font-bold leading-none">×</button></span>`).join('')}</div>` : ''}
+              <div class="flex gap-1.5">
+                <input type="text" data-sub-input="${c.id}" placeholder="Thêm danh mục con cho ${escapeHtml(c.name)}..." class="flex-1 px-2.5 py-1 text-[11px] bg-slate-50 border border-slate-200 rounded-lg focus:outline-none" />
+                <button type="button" data-add-subcat="${c.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-bold">+ Con</button>
+              </div>
             </div>
-          </div>`).join('');
+          </div>`;
+        }).join('');
         if (window.lucide) lucide.createIcons();
       }
 
@@ -3698,6 +3807,29 @@
           document.getElementById('catSubmitBtn').textContent = 'Lưu thay đổi';
           document.getElementById('catCancelEditBtn').classList.remove('hidden');
           renderCatColorPicker();
+          return;
+        }
+        const addSub = e.target.closest('[data-add-subcat]');
+        if (addSub) {
+          const cid = addSub.dataset.addSubcat;
+          const inp = document.querySelector(`[data-sub-input="${cid}"]`);
+          const name = inp ? inp.value.trim() : '';
+          const c = state.categories.find(x => x.id === cid);
+          if (name && c) {
+            c.children = Array.isArray(c.children) ? c.children : [];
+            if (!c.children.includes(name)) c.children.push(name);
+            saveState(); renderCatsModal(); showToast(`Đã thêm mục con "${name}"!`);
+          }
+          return;
+        }
+        const delSub = e.target.closest('[data-del-subcat]');
+        if (delSub) {
+          const c = state.categories.find(x => x.id === delSub.dataset.delSubcat);
+          const idx = Number(delSub.dataset.subIdx);
+          if (c && Array.isArray(c.children) && idx >= 0 && idx < c.children.length) {
+            c.children.splice(idx, 1);
+            saveState(); renderCatsModal(); showToast('Đã xóa danh mục con.');
+          }
           return;
         }
         const dl = e.target.closest('[data-del-cat]');
