@@ -107,7 +107,7 @@
           <i data-lucide="wallet" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="font-bold text-slate-900 text-base leading-tight">Sổ Thu Chi <span class="text-[10px] font-bold text-misa-600 bg-blue-50 px-1.5 py-0.5 rounded ml-0.5">V18</span></h1>
+          <h1 class="font-bold text-slate-900 text-base leading-tight">Sổ Thu Chi <span class="text-[10px] font-bold text-misa-600 bg-blue-50 px-1.5 py-0.5 rounded ml-0.5">V17</span></h1>
           <p class="text-[11px] text-slate-500 font-medium">Thu chi • Sổ nợ • Tài sản</p>
         </div>
       </div>
@@ -199,13 +199,7 @@
       <main class="flex-1 px-4 lg:px-8 py-5 pb-28 lg:pb-8 max-w-6xl w-full mx-auto space-y-5">
         <!-- VIEW 1: DASHBOARD -->
         <section id="view-dashboard" class="view-section space-y-5 anim-fade">
-          <div id="firstSyncBanner" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-            <span id="bannerSyncText" class="font-medium">Đồng bộ 2 chiều giữa các thiết bị đã sẵn sàng (<strong>8.203 GD</strong> + <strong>7 khoản nợ MISA</strong>).</span>
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="bannerPullBtn" class="px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold whitespace-nowrap">Tải bản mới</button>
-              <button type="button" id="bannerSyncBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold whitespace-nowrap">Đẩy lên Sheet</button>
-            </div>
-          </div>
+
           <!-- Pending Notifications Alert Banner -->
           <div id="pendingAlertBanner" class="hidden bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
@@ -820,7 +814,7 @@
             <label class="block text-xs font-semibold text-slate-600">Số tiền <span class="font-normal text-slate-400">(gõ 500 = 500.000 đ)</span></label>
             <span id="txAmountReadable" class="text-[11px] font-bold text-misa-600">0 đ</span>
           </div>
-          <input id="txAmount" type="number" min="0.1" step="any" required placeholder="VD: 500 (tự hiểu 500.000 đ)" class="w-full px-3.5 py-2.5 text-xl font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-misa-500/30 focus:border-misa-500" />
+          <input id="txAmount" type="text" inputmode="numeric" required placeholder="VD: 500 hoặc 500,000" class="w-full px-3.5 py-2.5 text-xl font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-misa-500/30 focus:border-misa-500" />
           <div class="flex flex-wrap gap-1.5 mt-2">
             <button type="button" data-qamt="50" class="qamt-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">+50 (50k)</button>
             <button type="button" data-qamt="100" class="qamt-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">+100 (100k)</button>
@@ -847,16 +841,6 @@
             </select>
           </div>
         </div>
-        <div id="txSubCategoryWrap" class="hidden space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-[11px] font-bold text-slate-600">Danh mục con</label>
-            <div class="flex items-center gap-1">
-              <input id="txQuickAddSubInput" type="text" placeholder="+ Thêm mục con" class="w-28 px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none" />
-              <button type="button" id="txQuickAddSubBtn" class="px-2 py-1 rounded-lg bg-misa-500 text-white text-[11px] font-bold">Thêm</button>
-            </div>
-          </div>
-          <div id="txSubCategoryPills" class="flex flex-wrap gap-1.5"></div>
-        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -874,8 +858,12 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú / Diễn giải</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú</label>
           <input id="txNote" type="text" placeholder="Ví dụ: Cà phê Highlands, tiền điện..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-misa-500/30" />
+        </div>
+        <div id="txBankContentWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Nội dung / Diễn giải (từ ảnh ngân hàng)</label>
+          <input id="txBankContent" type="text" class="w-full px-3.5 py-2 text-xs text-slate-600 bg-slate-100 border border-slate-200 rounded-xl focus:outline-none" />
         </div>
         <label id="saveTemplateWrap" class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
           <input id="txSaveAsTemplate" type="checkbox" class="rounded border-slate-300 text-misa-600" />
@@ -1426,9 +1414,15 @@
             <input id="contactPhoneInput" type="text" placeholder="SĐT (tùy chọn)" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
             <input id="contactNoteInput" type="text" placeholder="Ghi chú (tùy chọn)" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
           </div>
-          <div class="flex justify-end gap-1.5">
-            <button type="button" id="contactCancelEditBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Hủy</button>
-            <button type="submit" id="contactSubmitBtn" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Thêm đối tượng</button>
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+              <input id="contactActiveToggle" type="checkbox" checked class="rounded border-slate-300 text-emerald-600" />
+              Đang sử dụng
+            </label>
+            <div class="flex gap-1.5">
+              <button type="button" id="contactCancelEditBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Hủy</button>
+              <button type="submit" id="contactSubmitBtn" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Thêm đối tượng</button>
+            </div>
           </div>
         </form>
         <div id="contactsListContainer" class="divide-y divide-slate-100"></div>
@@ -1772,7 +1766,6 @@
           }
           state = payload.data;
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          hydrateSubCategories();
           if (payload.updatedAt) setLastSyncedAt(payload.updatedAt);
           renderAll();
           const bText = document.getElementById('bannerSyncText');
@@ -1854,8 +1847,16 @@
         if (window.lucide) lucide.createIcons();
       }
 
+      function fmtComma(num) {
+        const n = Math.round(Number(num) || 0);
+        return n === 0 ? '' : n.toLocaleString('en-US');
+      }
+      function parseRawNum(rawVal) {
+        const cleaned = String(rawVal ?? '').replace(/,/g, '').replace(/[^0-9.-]/g, '');
+        return Number(cleaned);
+      }
       function normalizeVndInput(rawVal) {
-        const n = Number(rawVal);
+        const n = parseRawNum(rawVal);
         if (!Number.isFinite(n) || n <= 0) return 0;
         // Gõ ngắn (vd: 500, 45, 1500) -> tự hiểu nghìn đồng (500.000 đ)
         // Gõ đủ (>= 10000, vd: 500000) -> giữ nguyên
@@ -1908,35 +1909,6 @@
         return { cashTotal, assetsTotal, assetsCost, assetsPnL: assetsTotal - assetsCost, lentRemaining, borrowedRemaining, netWorth };
       }
 
-      const MISA_SUBCATS_SEED = {"exp_an_uong":["Ăn chung","Ăn chung em","Ăn hàng cty","Ăn sáng","Ăn tối","Ăn trưa","Ăn vặt","Cafe","Đi chợ/siêu thị","Gạo","Nhậu nhẹt","Ship đồ ăn tiệm","Sữa, phô mai, sữa chua","Tiền chung","Trái cây","Uống chung"],"exp_cho_vay":[],"exp_dich_vu_sinh_hoat":["Cho trai ăn","Điện","Điện thoại cố định","Điện thoại di động","Gas","Internet","Làm giấy tờ","Nước","Nước uống","Pet","Phí ngân hàng","Phụ kiện điện thoại, điện tử","Rác","Thuê người giúp việc","Trọ","Truyền hình","Xà phòng"],"exp_di_lai":["Bảo hiểm xe","Gửi xe","Rửa xe","Sửa chữa, bảo dưỡng xe","Taxi/thuê xe","Upwork fee","Xăng xe"],"exp_hieu_hi":["Ba","Biếu tặng","Cha","Cưới xin","Love her","Ma chay","Thăm hỏi"],"exp_huong_thu":["Chung","Du lịch","Làm đẹp","Mỹ phẩm","Phim ảnh ca nhạc","Vui chơi giải trí"],"exp_linh_tinh":["Tiền ngu cty"],"exp_ngan_hang":["Phí chuyển khoản","Thanh toán thẻ"],"exp_nha_cua":["Dọn dẹp nhà cửa","Mua sắm đồ đạc","Sửa chữa nhà cửa","Thuê nhà","Xây dựng"],"exp_phat_trien_ban_than":["Bảo hiểm","Để dành","Finhay","Giao lưu, quan hệ","Học hành","Lấy chồng","Máy tính","Mua vàng","Sách vở","Tikop anh Quân"],"exp_suc_khoe":["Khám chữa bệnh","Thể thao","Thuốc men"],"exp_tien_ra":[],"exp_tra_no":[],"exp_trang_phuc":["Giầy dép","Phụ kiện khác","Quần áo"],"exp_con_cai":["Đồ chơi"],"inc_duoc_cho_tang":["Anh Quân","Tip"]};
-      let selectedTxSubCat = '';
-      function hydrateSubCategories() {
-        if (!state || !Array.isArray(state.categories)) return;
-        if (!state.categories.some(c => c.id === 'exp_mua_tai_san')) {
-          state.categories.push({ id: 'exp_mua_tai_san', name: 'Mua tài sản', type: 'expense', icon: 'trending-up', color: '#059669', children: [] });
-        }
-        state.categories.forEach(c => {
-          if (!Array.isArray(c.children)) {
-            c.children = (typeof MISA_SUBCATS_SEED !== 'undefined' && MISA_SUBCATS_SEED[c.id]) ? [...MISA_SUBCATS_SEED[c.id]] : [];
-          }
-        });
-      }
-      function renderTxSubCategoryPills(parentCatId, selectedVal) {
-        const wrap = document.getElementById('txSubCategoryWrap');
-        const box = document.getElementById('txSubCategoryPills');
-        if (!wrap || !box) return;
-        if (currentTxType === 'transfer') { wrap.classList.add('hidden'); selectedTxSubCat = ''; return; }
-        const cat = state.categories.find(c => c.id === parentCatId);
-        if (!cat) { wrap.classList.add('hidden'); selectedTxSubCat = ''; return; }
-        const kids = Array.isArray(cat.children) ? cat.children : [];
-        selectedTxSubCat = selectedVal || '';
-        wrap.classList.remove('hidden');
-        const pillCls = (act) => act
-          ? 'px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-misa-500 text-white border border-misa-500 transition'
-          : 'px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 text-slate-700 border border-slate-200 transition';
-        box.innerHTML = `<button type="button" data-pick-subcat="" class="${pillCls(!selectedTxSubCat)}">Chung</button>`
-          + kids.map(k => `<button type="button" data-pick-subcat="${escapeHtml(k)}" class="${pillCls(selectedTxSubCat === k)}">${escapeHtml(k)}</button>`).join('');
-      }
       const LEGACY_CAT_MAP = {
         food: 'exp_an_uong',
         transport: 'exp_di_lai',
@@ -2102,10 +2074,7 @@
           if (!amountRe.test(blk)) continue;
           const p = parseBankNotification(blk);
           if (p && p.amount >= 1000) {
-            if (p.type === 'income') {
-              skippedIncome++;
-              continue; // Chỉ quét khoản CHI, khoản THU người dùng tự ghi
-            }
+            // V17: Quét cả khoản THU (+) và CHI (-)
             results.push(p);
           }
         }
@@ -2164,6 +2133,12 @@
               const parsed = splitNotificationsFromOcr(text);
               totalSkippedIncome += parsed.skippedIncome;
               parsed.items.forEach(item => {
+                const dupTx = isPossibleDuplicate(item);
+                const dupQueue = state.notifQueue.some(q => q.date === item.date && q.type === item.type && Number(q.amount) === Number(item.amount) && (q.status === 'pending' || q.status === 'approved'));
+                if (dupTx || dupQueue) {
+                  totalSkippedIncome++;
+                  return;
+                }
                 state.notifQueue.unshift(item);
                 totalFound++;
               });
@@ -2173,7 +2148,7 @@
           // Paste box removed in V7; OCR pushes directly to approval queue.
           progBar.style.width = '100%';
           progPct.textContent = '100%';
-          const skipNote = totalSkippedIncome > 0 ? ` (đã bỏ qua ${totalSkippedIncome} khoản THU)` : '';
+          const skipNote = totalSkippedIncome > 0 ? ` (đã bỏ qua ${totalSkippedIncome} giao dịch trùng)` : '';
           progLabel.textContent = totalFound > 0
             ? `Hoàn tất! Đã tách được ${totalFound} khoản CHI chờ duyệt${skipNote}.`
             : `Đã đọc xong ảnh nhưng không thấy khoản CHI mới${skipNote}.`;
@@ -2363,8 +2338,14 @@
                 <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
               </div>
               <div class="min-w-0">
-                <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(tx.note || cat.name)}</p>
-                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(cat.name)}${tx.subCategory ? ' › ' + escapeHtml(tx.subCategory) : ''} • ${escapeHtml(walletText)}${getContact(tx.contactId) ? ' • <span class="text-misa-600 font-medium">' + escapeHtml(getContact(tx.contactId).name) + '</span>' : ''} • ${dp[2]}/${dp[1]}/${dp[0]}</p>
+                <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml((() => {
+                  const rawN = String(tx.note || '').trim();
+                  if (!rawN) return cat.name;
+                  if (rawN.includes(' — ')) return rawN.split(' — ')[0].trim() || cat.name;
+                  if (/^(Giao d[iị]ch|Thông b[aá]o|SD TK|TK )/i.test(rawN)) return cat.name;
+                  return rawN;
+                })())}</p>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(cat.name)} • ${escapeHtml(walletText)}${getContact(tx.contactId) ? ' • <span class="text-misa-600 font-medium">' + escapeHtml(getContact(tx.contactId).name) + '</span>' : ''} • ${dp[2]}/${dp[1]}/${dp[0]}</p>
               </div>
             </div>
             <span class="text-sm font-bold shrink-0 ${amountCls}">${hideBalance ? '••••' : sign + fmtVND(tx.amount)}</span>
@@ -2427,12 +2408,12 @@
         wf.innerHTML = `<option value="all">Tất cả ví</option>` + state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('');
         if ([...wf.options].some(o => o.value === prevW)) wf.value = prevW;
         const cf = document.getElementById('txCategoryFilter'), prevC = cf.value || 'all';
-        cf.innerHTML = `<option value="all">Tất cả danh mục</option>` + state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        cf.innerHTML = `<option value="all">Tất cả danh mục</option>` + getCategoriesByUsage().map(c => `<option value="${c.id}">${c.name}</option>`).join('');
         if ([...cf.options].some(o => o.value === prevC)) cf.value = prevC;
         const ctf = document.getElementById('txContactFilter');
         if (ctf) {
           const prevCT = ctf.value || 'all';
-          ctf.innerHTML = `<option value="all">Tất cả đối tượng</option>` + (state.contacts || []).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+          ctf.innerHTML = `<option value="all">Tất cả đối tượng</option>` + (state.contacts || []).filter(c => c.active !== false).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
           if ([...ctf.options].some(o => o.value === prevCT)) ctf.value = prevCT;
         }
       }
@@ -2931,14 +2912,23 @@
         document.getElementById('txWallet').innerHTML = opts;
         document.getElementById('txToWallet').innerHTML = opts;
         const ctSel = document.getElementById('txContact');
-        ctSel.innerHTML = `<option value="">-- Không chọn --</option>` + (state.contacts || []).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-        document.getElementById('txAmount').value = editTx ? editTx.amount : '';
+        ctSel.innerHTML = `<option value="">-- Không chọn --</option>` + (state.contacts || []).filter(c => c.active !== false || (typeof editTx !== 'undefined' && editTx && editTx.contactId === c.id)).map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.active === false ? ' [Ngừng dùng]' : ''}</option>`).join('');
+        document.getElementById('txAmount').value = editTx ? fmtComma(editTx.amount) : '';
         document.getElementById('txDate').value = editTx ? editTx.date : `${currentYear}-${String(currentMonth).padStart(2, '0')}-17`;
-        document.getElementById('txNote').value = editTx ? editTx.note : '';
+        let editNoteDisplay = editTx ? (editTx.note || '') : '';
+        let editBankContent = editTx ? (editTx.bankContent || '') : '';
+        if (editTx && !editBankContent && editNoteDisplay.includes(' — ')) {
+          const sp = editNoteDisplay.split(' — ');
+          editNoteDisplay = sp[0].trim();
+          editBankContent = sp.slice(1).join(' — ').trim();
+        }
+        document.getElementById('txNote').value = editNoteDisplay;
+        document.getElementById('txBankContent').value = editBankContent;
+        document.getElementById('txBankContentWrap').classList.toggle('hidden', !editBankContent);
         if (editTx) {
           document.getElementById('txWallet').value = editTx.walletId;
           if (editTx.toWalletId) document.getElementById('txToWallet').value = editTx.toWalletId;
-          if (editTx.categoryId && editTx.type !== 'transfer') { document.getElementById('txCategory').value = resolveCatId(editTx.categoryId, editTx.type); renderTxSubCategoryPills(document.getElementById('txCategory').value, editTx.subCategory || ''); }
+          if (editTx.categoryId && editTx.type !== 'transfer') document.getElementById('txCategory').value = editTx.categoryId;
           document.getElementById('txContact').value = editTx.contactId || '';
         } else if (options.walletId) document.getElementById('txWallet').value = options.walletId;
         document.getElementById('txAmountReadable').textContent = 'Sẽ lưu: ' + formatReadableVND(normalizeVndInput(document.getElementById('txAmount').value));
@@ -2958,6 +2948,16 @@
         if (window.lucide) lucide.createIcons();
       }
 
+      function getCategoriesByUsage(type) {
+        const counts = {};
+        (state.transactions || []).forEach(t => {
+          if (t.categoryId) counts[t.categoryId] = (counts[t.categoryId] || 0) + 1;
+        });
+        return state.categories
+          .filter(c => !type || c.type === type)
+          .slice()
+          .sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0));
+      }
       function updateTxModalTypeUI() {
         document.querySelectorAll('.txtype-btn').forEach(btn => {
           const active = btn.dataset.txtype === currentTxType;
@@ -2969,13 +2969,7 @@
         document.getElementById('txToWalletGroup').classList.toggle('hidden', !isTransfer);
         document.getElementById('txWalletLabel').textContent = isTransfer ? 'Từ tài khoản/ví' : 'Tài khoản / Ví';
         if (!isTransfer) {
-          const sel = document.getElementById('txCategory');
-          sel.innerHTML = state.categories.filter(c => c.type === currentTxType).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-          renderTxSubCategoryPills(sel.value, '');
-        } else {
-          const w = document.getElementById('txSubCategoryWrap');
-          if (w) w.classList.add('hidden');
-          selectedTxSubCat = '';
+          document.getElementById('txCategory').innerHTML = getCategoriesByUsage(currentTxType).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
         }
       }
 
@@ -3087,8 +3081,7 @@
       document.getElementById('approveAllBtn').addEventListener('click', () => {
         const pending = state.notifQueue.filter(n => n.status === 'pending');
         pending.forEach(n => {
-          const combinedNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
-          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: combinedNote };
+          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: String(n.note || '').trim(), bankContent: String(n.content || '').trim() };
           state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
           pushActionToSheet({ action: 'approve', id: n.id, tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(tx.walletId)?.name || '' } });
         });
@@ -3103,8 +3096,7 @@
         if (app) {
           const n = state.notifQueue.find(i => i.id === app.dataset.approveNotif && i.status === 'pending');
           if (n && Number(n.amount) > 0) {
-            const combinedNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
-          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: combinedNote };
+            const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: String(n.note || '').trim(), bankContent: String(n.content || '').trim() };
             state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
             pushActionToSheet({ action: 'approve', id: n.id, tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(tx.walletId)?.name || '' } });
             saveState(); renderAll(); showToast('Đã duyệt & ghi vào sổ!');
@@ -3293,10 +3285,10 @@
         if (currentTxType === 'transfer' && walletId === toWalletId) { showToast('Chọn 2 ví khác nhau.'); return; }
         if (editId) {
           const old = state.transactions.find(t => t.id === editId);
-          if (old) { applyTxEffect(old, -1); Object.assign(old, { type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory: currentTxType === 'transfer' ? '' : selectedTxSubCat, date, note, contactId }); applyTxEffect(old, 1); }
+          if (old) { applyTxEffect(old, -1); Object.assign(old, { type: currentTxType, amount, walletId, toWalletId, categoryId, date, note, bankContent: document.getElementById('txBankContent').value.trim(), contactId }); applyTxEffect(old, 1); }
           showToast('Đã cập nhật giao dịch!');
         } else {
-          const tx = { id: genId('t'), type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory: currentTxType === 'transfer' ? '' : selectedTxSubCat, date, note, contactId };
+          const tx = { id: genId('t'), type: currentTxType, amount, walletId, toWalletId, categoryId, date, note, contactId };
           state.transactions.unshift(tx); applyTxEffect(tx, 1);
           if (document.getElementById('txSaveAsTemplate').checked && currentTxType !== 'transfer') {
             state.templates = state.templates || [];
@@ -3307,27 +3299,6 @@
           showToast('Đã ghi chép giao dịch!');
         }
         saveState(); document.getElementById('txModal').classList.add('hidden'); renderAll();
-      });
-      document.getElementById('txCategory').addEventListener('change', (ev) => {
-        renderTxSubCategoryPills(ev.target.value, '');
-      });
-      document.getElementById('txSubCategoryPills').addEventListener('click', (ev) => {
-        const b = ev.target.closest('[data-pick-subcat]');
-        if (!b) return;
-        renderTxSubCategoryPills(document.getElementById('txCategory').value, b.dataset.pickSubcat);
-      });
-      document.getElementById('txQuickAddSubBtn').addEventListener('click', () => {
-        const inp = document.getElementById('txQuickAddSubInput');
-        const name = (inp.value || '').trim();
-        const catId = document.getElementById('txCategory').value;
-        const cat = state.categories.find(c => c.id === catId);
-        if (!name || !cat) return;
-        cat.children = Array.isArray(cat.children) ? cat.children : [];
-        if (!cat.children.includes(name)) cat.children.push(name);
-        inp.value = '';
-        saveState();
-        renderTxSubCategoryPills(catId, name);
-        showToast(`Đã thêm mục con "${name}"!`);
       });
       document.getElementById('txDeleteBtn').addEventListener('click', () => {
         const editId = document.getElementById('txEditId').value;
@@ -3493,15 +3464,23 @@
 
       // V5 Amount readable preview + quick chips + templates
       document.getElementById('txAmount').addEventListener('input', e => {
-        document.getElementById('txAmountReadable').textContent = 'Sẽ lưu: ' + formatReadableVND(normalizeVndInput(e.target.value));
+        const digits = e.target.value.replace(/[^0-9]/g, '');
+        if (digits) {
+          e.target.value = Number(digits).toLocaleString('en-US');
+        } else {
+          e.target.value = '';
+        }
+        const val = normalizeVndInput(e.target.value);
+        document.getElementById('txAmountReadable').textContent = 'Sẽ lưu: ' + (val ? val.toLocaleString('en-US') + ' đ' : '0 đ');
       });
       document.querySelectorAll('.qamt-btn').forEach(btn => btn.addEventListener('click', () => {
         const inp = document.getElementById('txAmount');
-        const curRaw = Number(inp.value) || 0;
-        // Convert current value into thousand-unit before adding quick chip
+        const curRaw = parseRawNum(inp.value) || 0;
         const curK = curRaw >= 10000 ? (curRaw / 1000) : curRaw;
-        inp.value = curK + Number(btn.dataset.qamt);
-        document.getElementById('txAmountReadable').textContent = 'Sẽ lưu: ' + formatReadableVND(normalizeVndInput(inp.value));
+        const nextV = curK + Number(btn.dataset.qamt);
+        inp.value = fmtComma(nextV);
+        const val = normalizeVndInput(inp.value);
+        document.getElementById('txAmountReadable').textContent = 'Sẽ lưu: ' + (val ? val.toLocaleString('en-US') + ' đ' : '0 đ');
       }));
       document.getElementById('txTemplatesBar').addEventListener('click', e => {
         const b = e.target.closest('[data-use-tpl]');
@@ -3726,32 +3705,19 @@
         });
         renderCatColorPicker();
         const items = state.categories.filter(c => c.type === currentCatTab);
-        document.getElementById('catsListContainer').innerHTML = items.map(c => {
-          const kids = Array.isArray(c.children) ? c.children : [];
-          return `
-          <div class="py-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${c.color}18;color:${c.color}">
-                  <i data-lucide="${c.icon}" class="w-4 h-4"></i>
-                </div>
-                <span class="text-sm font-bold text-slate-800 truncate">${escapeHtml(c.name)}</span>
-                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${kids.length} con</span>
+        document.getElementById('catsListContainer').innerHTML = items.map(c => `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${c.color}18;color:${c.color}">
+                <i data-lucide="${c.icon}" class="w-4 h-4"></i>
               </div>
-              <div class="flex gap-1.5 shrink-0">
-                <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg">Sửa</button>
-                <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Xóa</button>
-              </div>
+              <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</span>
             </div>
-            <div class="pl-10 space-y-1.5">
-              ${kids.length ? `<div class="flex flex-wrap gap-1.5">${kids.map((k, idx) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-medium text-slate-700">${escapeHtml(k)}<button type="button" data-del-subcat="${c.id}" data-sub-idx="${idx}" class="text-slate-400 hover:text-rose-600 font-bold leading-none">×</button></span>`).join('')}</div>` : ''}
-              <div class="flex gap-1.5">
-                <input type="text" data-sub-input="${c.id}" placeholder="Thêm danh mục con cho ${escapeHtml(c.name)}..." class="flex-1 px-2.5 py-1 text-[11px] bg-slate-50 border border-slate-200 rounded-lg focus:outline-none" />
-                <button type="button" data-add-subcat="${c.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-bold">+ Con</button>
-              </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg">Sửa</button>
+              <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Xóa</button>
             </div>
-          </div>`;
-        }).join('');
+          </div>`).join('');
         if (window.lucide) lucide.createIcons();
       }
 
@@ -3806,29 +3772,6 @@
           document.getElementById('catSubmitBtn').textContent = 'Lưu thay đổi';
           document.getElementById('catCancelEditBtn').classList.remove('hidden');
           renderCatColorPicker();
-          return;
-        }
-        const addSub = e.target.closest('[data-add-subcat]');
-        if (addSub) {
-          const cid = addSub.dataset.addSubcat;
-          const inp = document.querySelector(`[data-sub-input="${cid}"]`);
-          const name = inp ? inp.value.trim() : '';
-          const c = state.categories.find(x => x.id === cid);
-          if (name && c) {
-            c.children = Array.isArray(c.children) ? c.children : [];
-            if (!c.children.includes(name)) c.children.push(name);
-            saveState(); renderCatsModal(); showToast(`Đã thêm mục con "${name}"!`);
-          }
-          return;
-        }
-        const delSub = e.target.closest('[data-del-subcat]');
-        if (delSub) {
-          const c = state.categories.find(x => x.id === delSub.dataset.delSubcat);
-          const idx = Number(delSub.dataset.subIdx);
-          if (c && Array.isArray(c.children) && idx >= 0 && idx < c.children.length) {
-            c.children.splice(idx, 1);
-            saveState(); renderCatsModal(); showToast('Đã xóa danh mục con.');
-          }
           return;
         }
         const dl = e.target.closest('[data-del-cat]');
@@ -3942,6 +3885,7 @@
                     <div class="flex items-center gap-1.5">
                       <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</p>
                       <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-medium">${CONTACT_GROUPS[c.group] || 'Khác'}</span>
+                      ${c.active === false ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-bold">Ngừng dùng</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">Đang dùng</span>'}
                     </div>
                     <p class="text-[11px] text-slate-500 truncate">${c.phone ? escapeHtml(c.phone) + ' • ' : ''}Thu: <span class="text-emerald-600 font-semibold">${fmtVND(totalInc)}</span> • Chi: <span class="text-rose-600 font-semibold">${fmtVND(totalExp)}</span></p>
                   </div>
@@ -3963,7 +3907,7 @@
       document.getElementById('contactsModalClose').addEventListener('click', () => {
         document.getElementById('contactsModal').classList.add('hidden');
         const ctSel = document.getElementById('txContact');
-        if (ctSel) ctSel.innerHTML = `<option value="">-- Không chọn --</option>` + (state.contacts || []).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        if (ctSel) ctSel.innerHTML = `<option value="">-- Không chọn --</option>` + (state.contacts || []).filter(c => c.active !== false).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
         renderAll();
       });
       document.getElementById('contactCancelEditBtn').addEventListener('click', () => {
@@ -3977,14 +3921,15 @@
         const group = document.getElementById('contactGroupSelect').value;
         const phone = document.getElementById('contactPhoneInput').value.trim();
         const note = document.getElementById('contactNoteInput').value.trim();
+        const active = document.getElementById('contactActiveToggle').checked;
         if (!name) return;
         state.contacts = state.contacts || [];
         if (editId) {
           const c = state.contacts.find(x => x.id === editId);
-          if (c) Object.assign(c, { name, group, phone, note });
+          if (c) Object.assign(c, { name, group, phone, note, active });
           showToast('Đã cập nhật đối tượng!');
         } else {
-          state.contacts.unshift({ id: genId('c'), name, group, phone, note });
+          state.contacts.unshift({ id: genId('c'), name, group, phone, note, active });
           showToast('Đã thêm đối tượng thu/chi!');
         }
         document.getElementById('contactEditId').value = ''; document.getElementById('contactForm').reset();
@@ -4001,6 +3946,7 @@
           document.getElementById('contactGroupSelect').value = c.group || 'other';
           document.getElementById('contactPhoneInput').value = c.phone || '';
           document.getElementById('contactNoteInput').value = c.note || '';
+          document.getElementById('contactActiveToggle').checked = c.active !== false;
           document.getElementById('contactSubmitBtn').textContent = 'Lưu thay đổi';
           document.getElementById('contactCancelEditBtn').classList.remove('hidden');
           return;
@@ -4272,10 +4218,9 @@
         }
       });
 
-      hydrateSubCategories();
       applyDarkMode();
       switchView('dashboard');
-      setTimeout(() => { pullFullStateFromCloud(true); }, 1500);
+      setTimeout(() => { pullFullStateFromCloud(true); }, 1200);
     })();
   </script>
 </body>
