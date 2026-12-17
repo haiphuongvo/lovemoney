@@ -1897,10 +1897,17 @@
         return { cashTotal, assetsTotal, assetsCost, assetsPnL: assetsTotal - assetsCost, lentRemaining, borrowedRemaining, netWorth };
       }
 
-      const MISA_SUBCATS = {"exp_an_uong":["Cafe","Gạo","Nhậu nhẹt","Ship đồ ăn tiệm","Sữa, phô mai, sữa chua","Tiền chung","Trái cây","Uống chung","Ăn chung","Ăn chung em","Ăn hàng cty","Ăn sáng","Ăn trưa","Ăn tối","Ăn vặt","Đi chợ/siêu thị"],"exp_con_cai":["Đồ chơi"],"exp_di_lai":["Gửi xe","Rửa xe","Sửa chữa, bảo dưỡng xe","Taxi/thuê xe","Upwork fee","Xăng xe"],"exp_dich_vu_sinh_hoat":["Cho trai ăn","Internet","Làm giấy tờ","Nước","Nước uống","Pet","Phí ngân hàng","Phụ kiện điện thoại, điện tử","Rác","Thuê người giúp việc","Trọ","Xà phòng","Điện","Điện thoại di động"],"exp_hieu_hi":["Ba","Biếu tặng","Cha","Cưới xin","Love her","Ma chay","Thăm hỏi"],"exp_huong_thu":["Du lịch","Làm đẹp","Mỹ phẩm","Phim ảnh ca nhạc","Vui chơi giải trí"],"exp_linh_tinh":["Tiền ngu cty"],"exp_nha_cua":["Dọn dẹp nhà cửa","Mua sắm đồ đạc","Sửa chữa nhà cửa","Xây dựng"],"exp_phat_trien_ban_than":["Bảo hiểm","Finhay","Giao lưu, quan hệ","Học hành","Lấy chồng","Máy tính","Sách vở","Tikop anh Quân","Để dành"],"exp_suc_khoe":["Khám  chữa bệnh","Thuốc men","Thể thao"],"exp_trang_phuc":["Giầy dép","Phụ kiện khác","Quần áo"],"inc_duoc_cho_tang":["Anh Quân","Tip"]};
-      function getSubCategories(catId) {
-        const mapped = (typeof LEGACY_CAT_MAP !== 'undefined' && LEGACY_CAT_MAP[catId]) ? LEGACY_CAT_MAP[catId] : catId;
-        return MISA_SUBCATS[mapped] || [];
+      const MISA_SUBCATS = {"exp_hieu_hi":["Ba","Biếu tặng","Cha","Cưới xin","Love her","Ma chay","Thăm hỏi"],"exp_an_uong":["Cafe","Gạo","Nhậu nhẹt","Ship đồ ăn tiệm","Sữa, phô mai, sữa chua","Tiền chung","Trái cây","Uống chung","Ăn chung","Ăn chung em","Ăn hàng cty","Ăn sáng","Ăn trưa","Ăn tối","Ăn vặt","Đi chợ/siêu thị"],"exp_huong_thu":["Du lịch","Làm đẹp","Mỹ phẩm","Phim ảnh ca nhạc","Vui chơi giải trí"],"exp_dich_vu_sinh_hoat":["Cho trai ăn","Internet","Làm giấy tờ","Nước","Nước uống","Pet","Phí ngân hàng","Phụ kiện điện thoại, điện tử","Rác","Thuê người giúp việc","Trọ","Xà phòng","Điện","Điện thoại di động"],"exp_phat_trien_ban_than":["Bảo hiểm","Finhay","Giao lưu, quan hệ","Học hành","Lấy chồng","Máy tính","Sách vở","Tikop anh Quân","Để dành"],"exp_suc_khoe":["Khám chữa bệnh","Thuốc men","Thể thao"],"exp_linh_tinh":["Tiền ngu cty"],"exp_di_lai":["Gửi xe","Rửa xe","Sửa chữa, bảo dưỡng xe","Taxi/thuê xe","Upwork fee","Xăng xe"],"exp_nha_cua":["Dọn dẹp nhà cửa","Mua sắm đồ đạc","Sửa chữa nhà cửa","Xây dựng"],"exp_trang_phuc":["Giầy dép","Phụ kiện khác","Quần áo"],"exp_con_cai":["Đồ chơi"],"inc_duoc_cho_tang":["Anh Quân","Tip"]};
+      const ALL_KNOWN_SUBCAT_NAMES = new Set(Object.values(MISA_SUBCATS).flat().map(x => x.toLowerCase().trim()));
+      function getParentCategories(type) {
+        // Strictly return ONLY true parent categories (exclude any child/subcat that leaked in)
+        return state.categories.filter(c => c.type === type && !c.parentId && !ALL_KNOWN_SUBCAT_NAMES.has(String(c.name || '').toLowerCase().trim()));
+      }
+      function getSubcategories(parentId) {
+        if (!parentId) return [];
+        const fromTree = MISA_SUBCATS[parentId] || [];
+        const fromState = state.categories.filter(c => c.parentId === parentId).map(c => c.name);
+        return Array.from(new Set([...fromTree, ...fromState]));
       }
       const LEGACY_CAT_MAP = {
         food: 'exp_an_uong',
@@ -2013,7 +2020,7 @@
         const categoryId = guessCategory(note + ' ' + text, type);
         let wallet = state.wallets.find(w => w.name.toLowerCase().includes(bank.toLowerCase())) || state.wallets.find(w => w.kind === 'bank') || state.wallets[0];
 
-        return { id: genId('n'), status: 'pending', bank, raw: text, type, amount, categoryId, subCategory: '', contactId: '', walletId: wallet.id, date, note: '', content: note || `Biến động ${bank}` };
+        return { id: genId('n'), status: 'pending', bank, raw: text, type, amount, categoryId, walletId: wallet.id, date, note: '', content: note || `Biến động ${bank}` };
       }
 
       function guessCategory(text, type) {
@@ -2497,13 +2504,14 @@
                 </div>
               </div>`;
           }
-          const resolvedCatId = resolveCatId(n.categoryId, n.type);
-          const catOpts = state.categories.filter(c => c.type === n.type).map(c => `<option value="${c.id}" ${c.id === resolvedCatId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
-          const subList = getSubCategories(resolvedCatId);
+          const parentCats = getParentCategories(n.type);
+          const safeCatId = parentCats.some(c => c.id === n.categoryId) ? n.categoryId : (parentCats[0]?.id || n.categoryId);
+          if (n.categoryId !== safeCatId) n.categoryId = safeCatId;
+          const catOpts = parentCats.map(c => `<option value="${c.id}" ${c.id === safeCatId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+          const subList = getSubcategories(safeCatId);
           const subOpts = `<option value="">-- Không chọn con --</option>` + subList.map(sc => `<option value="${escapeHtml(sc)}" ${sc === (n.subCategory || '') ? 'selected' : ''}>${escapeHtml(sc)}</option>`).join('');
-          const activeWallets = state.wallets.filter(w => w.active !== false || w.id === n.walletId);
-          const walletOpts = activeWallets.map(w => `<option value="${w.id}" ${w.id === n.walletId ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('');
           const contactOpts = `<option value="">-- Không chọn --</option>` + (state.contacts || []).map(ct => `<option value="${ct.id}" ${ct.id === (n.contactId || '') ? 'selected' : ''}>${escapeHtml(ct.name)}</option>`).join('');
+          const walletOpts = state.wallets.map(w => `<option value="${w.id}" ${w.id === n.walletId ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('');
           const dup = isPossibleDuplicate(n);
           return `
             <div class="glass-card rounded-2xl p-4 space-y-3 border-l-4" style="border-left-color:${dup ? '#f59e0b' : bColor}">
@@ -2513,59 +2521,25 @@
                   <button type="button" data-toggle-ntype="${n.id}" title="Chạm để đổi Thu / Chi" class="text-[11px] font-bold px-2.5 py-0.5 rounded-md transition ${n.type === 'income' ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'}">
                     ${n.type === 'income' ? 'Tiền vào (+) ⇄' : 'Tiền ra (-) ⇄'}
                   </button>
-                  ${dup ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">⚠ Có thể trùng</span>` : ''}
+                  ${dup ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">⚠ Có thể trùng giao dịch đã ghi</span>` : ''}
                 </div>
                 <input type="date" data-nf="date" data-nid="${n.id}" value="${n.date}" class="text-[11px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50" />
               </div>
-
-              <!-- Hàng 1: Số tiền & Ví -->
+              <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-500 font-mono break-words">"${escapeHtml(n.raw)}"</div>
               <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Số tiền</label>
-                  <input type="number" data-nf="amount" data-nid="${n.id}" value="${n.amount}" class="w-full px-3 py-2 text-sm font-extrabold rounded-xl border border-slate-200 bg-white ${n.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Tài khoản / Ví</label>
-                  <select data-nf="walletId" data-nid="${n.id}" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white">${walletOpts}</select>
-                </div>
+                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Số tiền</label><input type="number" data-nf="amount" data-nid="${n.id}" value="${n.amount}" class="w-full px-2.5 py-1.5 text-sm font-bold rounded-lg border border-slate-200 bg-white ${n.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}" /></div>
+                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Tài khoản / Ví</label><select data-nf="walletId" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${walletOpts}</select></div>
+                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Danh mục cha</label><select data-nf="categoryId" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${catOpts}</select></div>
+                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Danh mục con</label><select data-nf="subCategory" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${subOpts}</select></div>
               </div>
-
-              <!-- Hàng 2: Danh mục cha -> Danh mục con -->
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Danh mục cha</label>
-                  <select data-nf="categoryId" data-nid="${n.id}" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white">${catOpts}</select>
-                </div>
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Danh mục con</label>
-                  <select data-nf="subCategory" data-nid="${n.id}" ${subList.length === 0 ? 'disabled' : ''} class="w-full px-2.5 py-2 text-xs font-medium rounded-xl border border-slate-200 ${subList.length === 0 ? 'bg-slate-100 text-slate-400' : 'bg-white text-slate-800'}">
-                    ${subList.length === 0 ? '<option value="">(Không có mục con)</option>' : subOpts}
-                  </select>
-                </div>
-              </div>
-
-              <!-- Hàng 3: Đối tượng thu chi -->
               <div>
                 <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Đối tượng thu chi</label>
-                <select data-nf="contactId" data-nid="${n.id}" class="w-full px-2.5 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white">${contactOpts}</select>
+                <select data-nf="contactId" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${contactOpts}</select>
               </div>
-
-              <!-- Hàng 4: Ghi chú (trống để tự nhập) -> Nội dung (từ ảnh ngân hàng) -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Ghi chú</label>
-                  <input type="text" data-nf="note" data-nid="${n.id}" value="${escapeHtml(n.note || '')}" placeholder="Tự nhập ghi chú của bạn..." class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Nội dung</label>
-                  <input type="text" data-nf="content" data-nid="${n.id}" value="${escapeHtml(n.content !== undefined ? n.content : '')}" placeholder="Nội dung từ ảnh ngân hàng" class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 text-slate-700" />
-                </div>
+                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Ghi chú</label><input type="text" data-nf="note" data-nid="${n.id}" value="${escapeHtml(n.note || '')}" placeholder="Tự nhập ghi chú của bạn..." class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white" /></div>
+                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Nội dung</label><input type="text" data-nf="content" data-nid="${n.id}" value="${escapeHtml(n.content !== undefined ? n.content : '')}" placeholder="Nội dung từ ảnh ngân hàng" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-700" /></div>
               </div>
-
-              <details class="text-[10px] text-slate-400">
-                <summary class="cursor-pointer hover:text-slate-600">Xem chữ gốc quét từ ảnh</summary>
-                <div class="mt-1 bg-slate-50 rounded-lg px-2.5 py-1.5 font-mono break-words text-slate-500">"${escapeHtml(n.raw)}"</div>
-              </details>
               <div class="flex items-center justify-end gap-2 pt-1">
                 <button data-ignore-notif="${n.id}" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold">Bỏ qua</button>
                 <button data-approve-notif="${n.id}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5"></i>Duyệt & Ghi sổ</button>
@@ -3090,9 +3064,9 @@
       document.getElementById('approveAllBtn').addEventListener('click', () => {
         const pending = state.notifQueue.filter(n => n.status === 'pending');
         pending.forEach(n => {
-          const subPrefix = n.subCategory ? `[${n.subCategory}] ` : '';
-          const combinedNote = subPrefix + [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
-          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: resolveCatId(n.categoryId, n.type), walletId: n.walletId, date: n.date, note: combinedNote.trim() };
+          const baseNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
+          const combinedNote = n.subCategory ? (baseNote ? `[${n.subCategory}] ${baseNote}` : n.subCategory) : baseNote;
+          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: combinedNote };
           if (n.contactId) tx.contactId = n.contactId;
           state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
           pushActionToSheet({ action: 'approve', id: n.id, tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(tx.walletId)?.name || '' } });
@@ -3108,13 +3082,7 @@
         const n = state.notifQueue.find(i => i.id === nid);
         if (!n) return;
         n[nf] = nf === 'amount' ? (Number(e.target.value) || 0) : e.target.value;
-        if (nf === 'categoryId') {
-          n.subCategory = '';
-          saveState();
-          renderScannerView();
-          if (window.lucide) lucide.createIcons();
-          return;
-        }
+        if (nf === 'categoryId') { n.subCategory = ''; saveState(); renderScannerView(); if (window.lucide) lucide.createIcons(); return; }
         saveState();
       });
       qList.addEventListener('click', e => {
@@ -3122,9 +3090,9 @@
         if (app) {
           const n = state.notifQueue.find(i => i.id === app.dataset.approveNotif && i.status === 'pending');
           if (n && Number(n.amount) > 0) {
-            const subPrefix = n.subCategory ? `[${n.subCategory}] ` : '';
-          const combinedNote = subPrefix + [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
-          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: resolveCatId(n.categoryId, n.type), walletId: n.walletId, date: n.date, note: combinedNote.trim() };
+            const baseNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
+          const combinedNote = n.subCategory ? (baseNote ? `[${n.subCategory}] ${baseNote}` : n.subCategory) : baseNote;
+          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: combinedNote };
           if (n.contactId) tx.contactId = n.contactId;
             state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
             pushActionToSheet({ action: 'approve', id: n.id, tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(tx.walletId)?.name || '' } });
@@ -3139,7 +3107,7 @@
           const n = state.notifQueue.find(i => i.id === tog.dataset.toggleNtype);
           if (n) {
             n.type = n.type === 'income' ? 'expense' : 'income';
-            n.categoryId = guessCategory((n.note || '') + ' ' + (n.content || '') + ' ' + (n.raw || ''), n.type); n.subCategory = '';
+            n.categoryId = guessCategory((n.note || '') + ' ' + (n.content || '') + ' ' + (n.raw || ''), n.type);
             saveState(); renderAll();
           }
           return;
