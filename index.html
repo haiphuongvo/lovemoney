@@ -1590,6 +1590,19 @@
       }
 
       let state = loadState();
+      (function normalizeStoredCats() {
+        const cats = state.categories || [];
+        const hasId = (id) => cats.some(c => c.id === id);
+        const fixId = (id, t) => {
+          if (id === 'transfer' && t === 'transfer') return 'transfer';
+          const m = (id && ({food:'exp_an_uong',transport:'exp_di_lai',shopping:'exp_trang_phuc',bills:'exp_dich_vu_sinh_hoat',housing:'exp_nha_cua',entertainment:'exp_huong_thu',health:'exp_suc_khoe',education:'exp_phat_trien_ban_than',debt_out:'exp_cho_vay',other_exp:'exp_linh_tinh',salary:'inc_luong',bonus:'inc_thuong',freelance:'inc_khac',interest:'inc_lai_tiet_kiem',debt_in:'inc_thu_no',other_inc:'inc_khac'})[id]) || id;
+          if (hasId(m)) return m;
+          const fb = cats.find(c => c.type === (t === 'income' ? 'income' : 'expense')) || cats[0];
+          return fb ? fb.id : id;
+        };
+        (state.transactions || []).forEach(tx => { if (tx.type !== 'transfer') tx.categoryId = fixId(tx.categoryId, tx.type); });
+        (state.notifQueue || []).forEach(n => { n.categoryId = fixId(n.categoryId, n.type); });
+      })();
       let currentView = 'dashboard';
       let currentYear = 2026;
       let currentMonth = 12;
@@ -1897,18 +1910,6 @@
         return { cashTotal, assetsTotal, assetsCost, assetsPnL: assetsTotal - assetsCost, lentRemaining, borrowedRemaining, netWorth };
       }
 
-      const MISA_SUBCATS = {"exp_hieu_hi":["Ba","Biếu tặng","Cha","Cưới xin","Love her","Ma chay","Thăm hỏi"],"exp_an_uong":["Cafe","Gạo","Nhậu nhẹt","Ship đồ ăn tiệm","Sữa, phô mai, sữa chua","Tiền chung","Trái cây","Uống chung","Ăn chung","Ăn chung em","Ăn hàng cty","Ăn sáng","Ăn trưa","Ăn tối","Ăn vặt","Đi chợ/siêu thị"],"exp_huong_thu":["Du lịch","Làm đẹp","Mỹ phẩm","Phim ảnh ca nhạc","Vui chơi giải trí"],"exp_dich_vu_sinh_hoat":["Cho trai ăn","Internet","Làm giấy tờ","Nước","Nước uống","Pet","Phí ngân hàng","Phụ kiện điện thoại, điện tử","Rác","Thuê người giúp việc","Trọ","Xà phòng","Điện","Điện thoại di động"],"exp_phat_trien_ban_than":["Bảo hiểm","Finhay","Giao lưu, quan hệ","Học hành","Lấy chồng","Máy tính","Sách vở","Tikop anh Quân","Để dành"],"exp_suc_khoe":["Khám chữa bệnh","Thuốc men","Thể thao"],"exp_linh_tinh":["Tiền ngu cty"],"exp_di_lai":["Gửi xe","Rửa xe","Sửa chữa, bảo dưỡng xe","Taxi/thuê xe","Upwork fee","Xăng xe"],"exp_nha_cua":["Dọn dẹp nhà cửa","Mua sắm đồ đạc","Sửa chữa nhà cửa","Xây dựng"],"exp_trang_phuc":["Giầy dép","Phụ kiện khác","Quần áo"],"exp_con_cai":["Đồ chơi"],"inc_duoc_cho_tang":["Anh Quân","Tip"]};
-      const ALL_KNOWN_SUBCAT_NAMES = new Set(Object.values(MISA_SUBCATS).flat().map(x => x.toLowerCase().trim()));
-      function getParentCategories(type) {
-        // Strictly return ONLY true parent categories (exclude any child/subcat that leaked in)
-        return state.categories.filter(c => c.type === type && !c.parentId && !ALL_KNOWN_SUBCAT_NAMES.has(String(c.name || '').toLowerCase().trim()));
-      }
-      function getSubcategories(parentId) {
-        if (!parentId) return [];
-        const fromTree = MISA_SUBCATS[parentId] || [];
-        const fromState = state.categories.filter(c => c.parentId === parentId).map(c => c.name);
-        return Array.from(new Set([...fromTree, ...fromState]));
-      }
       const LEGACY_CAT_MAP = {
         food: 'exp_an_uong',
         transport: 'exp_di_lai',
@@ -1941,6 +1942,40 @@
           || state.categories[0]
           || { id: 'exp_linh_tinh', name: 'Khác', type: 'expense', icon: 'tag', color: '#64748b' };
       }
+      const EXPENSE_PRIORITY = [
+        'exp_an_uong', 'exp_dich_vu_sinh_hoat', 'exp_huong_thu', 'exp_trang_phuc',
+        'exp_di_lai', 'exp_hieu_hi', 'exp_linh_tinh', 'exp_nha_cua',
+        'exp_phat_trien_ban_than', 'exp_suc_khoe', 'exp_con_cai', 'exp_chi_khac',
+        'exp_cho_vay', 'exp_tra_no', 'exp_ngan_hang', 'exp_tien_lai'
+      ];
+      const INCOME_PRIORITY = [
+        'inc_luong', 'inc_thuong', 'inc_duoc_cho_tang', 'inc_lai_tiet_kiem',
+        'inc_tien_lai', 'inc_thu_no', 'inc_di_vay', 'inc_khac', 'inc_thu_khac',
+        'inc_tien_vao', 'inc_finhay_thu', 'inc_linh_tinh', 'inc_anh_tq'
+      ];
+      function getSortedCategories(type) {
+        const list = state.categories.filter(c => c.type === type);
+        const order = type === 'income' ? INCOME_PRIORITY : (type === 'expense' ? EXPENSE_PRIORITY : []);
+        return list.slice().sort((a, b) => {
+          const ia = order.indexOf(a.id);
+          const ib = order.indexOf(b.id);
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return a.name.localeCompare(b.name, 'vi');
+        });
+      }
+      function normalizeTextNoAccent(str) {
+        return String(str || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd')
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
       function getWallet(id) {
         return state.wallets.find(w => w.id === id) || state.wallets[0];
       }
@@ -2024,19 +2059,60 @@
       }
 
       function guessCategory(text, type) {
-        const s = (text || '').toLowerCase();
+        const s = ' ' + normalizeTextNoAccent(text) + ' ';
         if (type === 'income') {
-          if (/luong|salary/.test(s)) return resolveCatId('inc_luong', 'income');
-          if (/thuong|hoa hong|bonus/.test(s)) return resolveCatId('inc_thuong', 'income');
-          if (/lai|tiet kiem/.test(s)) return resolveCatId('inc_lai_tiet_kiem', 'income');
+          if (/\b(luong|salary|payroll)\b/.test(s)) return resolveCatId('inc_luong', 'income');
+          if (/\b(thuong|hoa hong|bonus)\b/.test(s)) return resolveCatId('inc_thuong', 'income');
+          if (/\b(lai tiet kiem|tien lai|interest)\b/.test(s)) return resolveCatId('inc_lai_tiet_kiem', 'income');
+          if (/\b(tra no|thu no)\b/.test(s)) return resolveCatId('inc_thu_no', 'income');
+          if (/\b(di vay|vay )\b/.test(s)) return resolveCatId('inc_di_vay', 'income');
+          if (/\b(cho tang|mung|bieu|li xi)\b/.test(s)) return resolveCatId('inc_duoc_cho_tang', 'income');
           return resolveCatId('inc_khac', 'income');
         }
-        if (/highlands|phuc long|starbucks|coffee|ca phe|cafe|grabfood|shopeefood|com|pho|bun|tra sua|ca mai|an /.test(s)) return resolveCatId('exp_an_uong', 'expense');
-        if (/grab|be |xanh sm|taxi|xang|petrolimex|ve xe|gui xe/.test(s)) return resolveCatId('exp_di_lai', 'expense');
-        if (/evn|dien|nuoc|internet|fpt|viettel|hoa don|phi/.test(s)) return resolveCatId('exp_dich_vu_sinh_hoat', 'expense');
-        if (/shopee|lazada|tiki|winmart|coopmart|sieu thi|mua /.test(s)) return resolveCatId('exp_trang_phuc', 'expense');
-        if (/thue nha|chung cu|phong tro|xay nha/.test(s)) return resolveCatId('exp_nha_cua', 'expense');
-        if (/cgv|netflix|spotify|phim|game/.test(s)) return resolveCatId('exp_huong_thu', 'expense');
+        // Ăn uống (gồm đi chợ, siêu thị, cà phê, quán ăn)
+        if (/\b(highlands|phuc long|starbucks|katinat|coffee|ca phe|cafe|grabfood|shopeefood|gofood|com tam|com ga|com trua|bun bo|bun dau|pho bo|hu tieu|banh mi|tra sua|quan an|nha hang|an sang|an trua|an toi|an vat|ca mai|bach hoa xanh|bhx|winmart|coopmart|coopfood|sieu thi|di cho|lotte mart|emart|aeon|go market|big c|circle k|familymart|gs25|7eleven|milk|sua )\b/.test(s)) {
+          return resolveCatId('exp_an_uong', 'expense');
+        }
+        // Dịch vụ sinh hoạt (điện, nước, net, điện thoại, phí ngân hàng)
+        if (/\b(evn|tien dien|tien nuoc|cap nuoc|internet|fpt telecom|vnpt|viettel|mobifone|vinaphone|nap the|cuoc dt|dien thoai|hoa don|phi thuong nien|phi sms|phi quan ly|phi giao dich|phi ngan hang|bao hiem)\b/.test(s)) {
+          return resolveCatId('exp_dich_vu_sinh_hoat', 'expense');
+        }
+        // Đi lại (xăng xe, grab, taxi, gửi xe, vé tàu xe)
+        if (/\b(grab|be bike|be car|xanh sm|gsm|mai linh|vinasun|taxi|petrolimex|pvoil|do xang|xang |gui xe|ve xe|ve may bay|vietjet|bamboo|vietnam airlines|thu phi|vetc|epass|sua xe|rua xe)\b/.test(s)) {
+          return resolveCatId('exp_di_lai', 'expense');
+        }
+        // Trang phục / mua sắm online
+        if (/\b(uniqlo|zara|h m|yody|routine|canifa|nike|adidas|quan ao|giay dep|trang phuc|shopee|lazada|tiki|tiktok shop)\b/.test(s)) {
+          return resolveCatId('exp_trang_phuc', 'expense');
+        }
+        // Sức khỏe
+        if (/\b(long chau|pharmacity|an khang|nha thuoc|tiem thuoc|benh vien|phong kham|kham benh|xet nghiem|nha khoa|rang|thuoc )\b/.test(s)) {
+          return resolveCatId('exp_suc_khoe', 'expense');
+        }
+        // Nhà cửa
+        if (/\b(thue nha|tien nha|chung cu|phi quan ly chung cu|dien nuoc nha|noi that|dien may|mua len|gia dung|sua nha|xay nha)\b/.test(s)) {
+          return resolveCatId('exp_nha_cua', 'expense');
+        }
+        // Hưởng thụ / giải trí / làm đẹp
+        if (/\b(cgv|lotte cinema|bhd|netflix|spotify|youtube|rap phim|xem phim|karaoke|du lich|khach san|resort|spa|nail|lam toc|cat toc|my pham|hasaki|guardian|watsons|son |kem )\b/.test(s)) {
+          return resolveCatId('exp_huong_thu', 'expense');
+        }
+        // Phát triển bản thân / học tập
+        if (/\b(hoc phi|khoa hoc|udemy|coursera|nha sach|fahasa|sach |tieng anh|ielts|lop hoc)\b/.test(s)) {
+          return resolveCatId('exp_phat_trien_ban_than', 'expense');
+        }
+        // Hiếu hỉ / gia đình
+        if (/\b(dam cuoi|mung cuoi|dam gio|dam ma|vieng|thoi noi|sinh nhat|qua tang|bieu ba|bieu me|bieu cha)\b/.test(s)) {
+          return resolveCatId('exp_hieu_hi', 'expense');
+        }
+        // Con cái
+        if (/\b(ta bim|do choi|sua bot|con cai|mam non)\b/.test(s)) {
+          return resolveCatId('exp_con_cai', 'expense');
+        }
+        // Vay / trả nợ
+        if (/\b(cho vay|cho muon)\b/.test(s)) return resolveCatId('exp_cho_vay', 'expense');
+        if (/\b(tra no|thanh toan the|tra gop)\b/.test(s)) return resolveCatId('exp_tra_no', 'expense');
+        // Mặc định an toàn cho khoản chi chưa rõ nội dung
         return resolveCatId('exp_linh_tinh', 'expense');
       }
 
@@ -2504,13 +2580,9 @@
                 </div>
               </div>`;
           }
-          const parentCats = getParentCategories(n.type);
-          const safeCatId = parentCats.some(c => c.id === n.categoryId) ? n.categoryId : (parentCats[0]?.id || n.categoryId);
-          if (n.categoryId !== safeCatId) n.categoryId = safeCatId;
-          const catOpts = parentCats.map(c => `<option value="${c.id}" ${c.id === safeCatId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
-          const subList = getSubcategories(safeCatId);
-          const subOpts = `<option value="">-- Không chọn con --</option>` + subList.map(sc => `<option value="${escapeHtml(sc)}" ${sc === (n.subCategory || '') ? 'selected' : ''}>${escapeHtml(sc)}</option>`).join('');
-          const contactOpts = `<option value="">-- Không chọn --</option>` + (state.contacts || []).map(ct => `<option value="${ct.id}" ${ct.id === (n.contactId || '') ? 'selected' : ''}>${escapeHtml(ct.name)}</option>`).join('');
+          const resolvedCatId = resolveCatId(n.categoryId, n.type);
+          if (n.categoryId !== resolvedCatId) n.categoryId = resolvedCatId;
+          const catOpts = getSortedCategories(n.type).map(c => `<option value="${c.id}" ${c.id === resolvedCatId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
           const walletOpts = state.wallets.map(w => `<option value="${w.id}" ${w.id === n.walletId ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('');
           const dup = isPossibleDuplicate(n);
           return `
@@ -2526,15 +2598,10 @@
                 <input type="date" data-nf="date" data-nid="${n.id}" value="${n.date}" class="text-[11px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50" />
               </div>
               <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-500 font-mono break-words">"${escapeHtml(n.raw)}"</div>
-              <div class="grid grid-cols-2 gap-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Số tiền</label><input type="number" data-nf="amount" data-nid="${n.id}" value="${n.amount}" class="w-full px-2.5 py-1.5 text-sm font-bold rounded-lg border border-slate-200 bg-white ${n.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}" /></div>
-                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Tài khoản / Ví</label><select data-nf="walletId" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${walletOpts}</select></div>
                 <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Danh mục cha</label><select data-nf="categoryId" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${catOpts}</select></div>
-                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Danh mục con</label><select data-nf="subCategory" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${subOpts}</select></div>
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Đối tượng thu chi</label>
-                <select data-nf="contactId" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${contactOpts}</select>
+                <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Ví</label><select data-nf="walletId" data-nid="${n.id}" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white">${walletOpts}</select></div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div><label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Ghi chú</label><input type="text" data-nf="note" data-nid="${n.id}" value="${escapeHtml(n.note || '')}" placeholder="Tự nhập ghi chú của bạn..." class="w-full px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white" /></div>
@@ -3064,10 +3131,8 @@
       document.getElementById('approveAllBtn').addEventListener('click', () => {
         const pending = state.notifQueue.filter(n => n.status === 'pending');
         pending.forEach(n => {
-          const baseNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
-          const combinedNote = n.subCategory ? (baseNote ? `[${n.subCategory}] ${baseNote}` : n.subCategory) : baseNote;
-          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: combinedNote };
-          if (n.contactId) tx.contactId = n.contactId;
+          const combinedNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
+          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: resolveCatId(n.categoryId, n.type), walletId: n.walletId, date: n.date, note: combinedNote };
           state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
           pushActionToSheet({ action: 'approve', id: n.id, tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(tx.walletId)?.name || '' } });
         });
@@ -3076,24 +3141,14 @@
 
       const qList = document.getElementById('notifQueueList');
       qList.addEventListener('input', e => { const { nid, nf } = e.target.dataset; if (!nid || !nf) return; const n = state.notifQueue.find(i => i.id === nid); if (n) { n[nf] = nf === 'amount' ? (Number(e.target.value) || 0) : e.target.value; saveState(); } });
-      qList.addEventListener('change', e => {
-        const { nid, nf } = e.target.dataset;
-        if (!nid || !nf) return;
-        const n = state.notifQueue.find(i => i.id === nid);
-        if (!n) return;
-        n[nf] = nf === 'amount' ? (Number(e.target.value) || 0) : e.target.value;
-        if (nf === 'categoryId') { n.subCategory = ''; saveState(); renderScannerView(); if (window.lucide) lucide.createIcons(); return; }
-        saveState();
-      });
+      qList.addEventListener('change', e => { const { nid, nf } = e.target.dataset; if (!nid || !nf) return; const n = state.notifQueue.find(i => i.id === nid); if (n) { n[nf] = nf === 'amount' ? (Number(e.target.value) || 0) : e.target.value; saveState(); } });
       qList.addEventListener('click', e => {
         const app = e.target.closest('[data-approve-notif]');
         if (app) {
           const n = state.notifQueue.find(i => i.id === app.dataset.approveNotif && i.status === 'pending');
           if (n && Number(n.amount) > 0) {
-            const baseNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
-          const combinedNote = n.subCategory ? (baseNote ? `[${n.subCategory}] ${baseNote}` : n.subCategory) : baseNote;
-          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: n.categoryId, walletId: n.walletId, date: n.date, note: combinedNote };
-          if (n.contactId) tx.contactId = n.contactId;
+            const combinedNote = [String(n.note || '').trim(), String(n.content || '').trim()].filter(Boolean).join(' — ');
+          const tx = { id: genId('t'), type: n.type, amount: Number(n.amount), categoryId: resolveCatId(n.categoryId, n.type), walletId: n.walletId, date: n.date, note: combinedNote };
             state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
             pushActionToSheet({ action: 'approve', id: n.id, tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(tx.walletId)?.name || '' } });
             saveState(); renderAll(); showToast('Đã duyệt & ghi vào sổ!');
