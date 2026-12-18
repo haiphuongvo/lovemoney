@@ -2220,6 +2220,69 @@
         ).join('');
       }
 
+      const DEBT_CASHFLOW_CATS = new Set(['exp_cho_vay', 'inc_di_vay', 'exp_tra_no', 'inc_thu_no']);
+      function isDebtCashflowTx(tx) {
+        if (!tx) return false;
+        const mapped = LEGACY_CAT_MAP[tx.categoryId] || tx.categoryId;
+        if (DEBT_CASHFLOW_CATS.has(mapped)) return true;
+        const cat = getCategory(mapped);
+        const norm = normalizeTextNoAccent(cat?.name || '');
+        return /\b(cho vay|di vay|tra no|thu no)\b/.test(norm);
+      }
+
+      function isDuplicateInQueue(item) {
+        const amt = Number(item.amount) || 0;
+        if (amt <= 0) return false;
+        const cDate = String(item.date || '').trim();
+        const cMin = timeToMinutes(item.time);
+        const cType = item.type || '';
+        return (state.notifQueue || []).some(q => {
+          if (q.status !== 'pending') return false;
+          if (q.type !== cType) return false;
+          if (Number(q.amount) !== amt) return false;
+          if (String(q.date || '').trim() !== cDate) return false;
+          const qMin = timeToMinutes(q.time);
+          if (cMin !== null && qMin !== null) {
+            return Math.abs(cMin - qMin) <= 2;
+          }
+          const cRaw = normalizeTextNoAccent(item.content || item.raw || '').slice(0, 24);
+          const qRaw = normalizeTextNoAccent(q.content || q.raw || '').slice(0, 24);
+          return !!(cRaw && qRaw && cRaw === qRaw);
+        });
+      }
+
+      function syncTxToDebts(tx) {
+        if (!tx || tx.debtId || tx.type === 'transfer') return;
+        const catId = LEGACY_CAT_MAP[tx.categoryId] || tx.categoryId;
+        const ct = getContact(tx.contactId);
+        if (!ct) return;
+        state.debts = state.debts || [];
+        if (catId === 'exp_cho_vay' || catId === 'inc_di_vay') {
+          const dType = catId === 'exp_cho_vay' ? 'lent' : 'borrowed';
+          const d = {
+            id: genId('d'),
+            type: dType,
+            person: ct.name,
+            principal: Number(tx.amount) || 0,
+            paid: 0,
+            walletId: tx.walletId,
+            startDate: tx.date,
+            dueDate: '',
+            note: tx.note || (dType === 'lent' ? 'Cho vay' : 'Đi vay')
+          };
+          state.debts.unshift(d);
+          tx.debtId = d.id;
+        } else if (catId === 'inc_thu_no' || catId === 'exp_tra_no') {
+          const dType = catId === 'inc_thu_no' ? 'lent' : 'borrowed';
+          const pNorm = normalizeTextNoAccent(ct.name);
+          const target = state.debts.find(d => d.type === dType && (d.principal - d.paid) > 0 && normalizeTextNoAccent(d.person) === pNorm);
+          if (target) {
+            target.paid = Math.min(target.principal, (Number(target.paid) || 0) + (Number(tx.amount) || 0));
+            tx.debtId = target.id;
+          }
+        }
+      }
+
       function isLoanCategory(catId) {
         if (!catId || catId === 'transfer') return false;
         const mapped = LEGACY_CAT_MAP[catId] || catId;
@@ -2560,6 +2623,7 @@
         let allRawText = '';
         let totalFound = 0;
         let totalSkippedIncome = 0;
+        let totalQueueDup = 0;
 
         try {
           for (let i = 0; i < files.length; i++) {
@@ -2582,8 +2646,12 @@
               const parsed = splitNotificationsFromOcr(text);
               totalSkippedIncome += parsed.skippedIncome;
               parsed.items.forEach(item => {
-                state.notifQueue.unshift(item);
-                totalFound++;
+                if (isDuplicateInQueue(item)) {
+                  totalQueueDup++;
+                } else {
+                  state.notifQueue.unshift(item);
+                  totalFound++;
+                }
               });
             }
           }
@@ -2591,9 +2659,10 @@
           // Paste box removed in V7; OCR pushes directly to approval queue.
           progBar.style.width = '100%';
           progPct.textContent = '100%';
+          const dupTxt = totalQueueDup > 0 ? ` (đã lọc ${totalQueueDup} thẻ trùng do chụp cuộn)` : '';
           progLabel.textContent = totalFound > 0
-            ? `Hoàn tất! Đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt.`
-            : `Đã đọc xong ảnh nhưng không thấy giao dịch mới.`;
+            ? `Hoàn tất! Đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt${dupTxt}.`
+            : `Đã đọc xong ảnh nhưng không thấy giao dịch mới${dupTxt}.`;
 
           saveState();
           currentQueueTab = 'pending';
@@ -2722,16 +2791,19 @@
         document.getElementById('eyeIcon').setAttribute('data-lucide', hideBalance ? 'eye-off' : 'eye');
 
         const txs = getMonthTransactions(currentYear, currentMonth);
-        const incTxs = txs.filter(t => t.type === 'income');
-        const expTxs = txs.filter(t => t.type === 'expense');
+        const reportTxs = txs.filter(t => !isDebtCashflowTx(t));
+        const incTxs = reportTxs.filter(t => t.type === 'income');
+        const expTxs = reportTxs.filter(t => t.type === 'expense');
+        const exclIncCount = txs.filter(t => t.type === 'income' && isDebtCashflowTx(t)).length;
+        const exclExpCount = txs.filter(t => t.type === 'expense' && isDebtCashflowTx(t)).length;
         const inc = incTxs.reduce((s, t) => s + t.amount, 0);
         const exp = expTxs.reduce((s, t) => s + t.amount, 0);
         const net = inc - exp;
 
         document.getElementById('monthIncome').textContent = hideBalance ? '•••• đ' : fmtVND(inc);
-        document.getElementById('monthIncomeCount').textContent = `${incTxs.length} giao dịch thu`;
+        document.getElementById('monthIncomeCount').textContent = `${incTxs.length} GD thu` + (exclIncCount > 0 ? ` (trừ ${exclIncCount} vay/thu nợ)` : '');
         document.getElementById('monthExpense').textContent = hideBalance ? '•••• đ' : fmtVND(exp);
-        document.getElementById('monthExpenseCount').textContent = `${expTxs.length} giao dịch chi`;
+        document.getElementById('monthExpenseCount').textContent = `${expTxs.length} GD chi` + (exclExpCount > 0 ? ` (trừ ${exclExpCount} cho vay/trả nợ)` : '');
         const netEl = document.getElementById('monthNet');
         netEl.textContent = hideBalance ? '•••• đ' : fmtVND(net, true);
         netEl.className = 'text-xl font-bold mt-3 ' + (net >= 0 ? 'text-slate-900' : 'text-rose-600');
@@ -2755,7 +2827,7 @@
         bar.className = 'h-full rounded-full transition-all ' + (pct >= 90 ? 'bg-rose-500' : (pct >= 70 ? 'bg-amber-500' : 'bg-misa-500'));
 
         // Recent transactions
-        const recent = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 6);
+        const recent = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date) || String(b.time || '').localeCompare(String(a.time || '')) || b.id.localeCompare(a.id)).slice(0, 6);
         const listEl = document.getElementById('recentTransactionsList');
         listEl.innerHTML = recent.length === 0
           ? `<div class="p-8 text-center text-sm text-slate-400">Chưa có giao dịch nào.</div>`
@@ -2826,8 +2898,8 @@
         }
 
         const months = getLast6Months();
-        const incData = months.map(m => Math.round(getMonthTransactions(m.year, m.month).filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0) / 1000));
-        const expData = months.map(m => Math.round(getMonthTransactions(m.year, m.month).filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0) / 1000));
+        const incData = months.map(m => Math.round(getMonthTransactions(m.year, m.month).filter(t => t.type === 'income' && !isDebtCashflowTx(t)).reduce((s, t) => s + t.amount, 0) / 1000));
+        const expData = months.map(m => Math.round(getMonthTransactions(m.year, m.month).filter(t => t.type === 'expense' && !isDebtCashflowTx(t)).reduce((s, t) => s + t.amount, 0) / 1000));
         if (barChart) { barChart.destroy(); barChart = null; }
         barChart = new Chart(document.getElementById('monthlyBarChart'), {
           type: 'bar',
@@ -2900,7 +2972,7 @@
           return;
         }
         const byDate = {};
-        list.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).forEach(tx => {
+        list.sort((a, b) => b.date.localeCompare(a.date) || String(b.time || '').localeCompare(String(a.time || '')) || b.id.localeCompare(a.id)).forEach(tx => {
           (byDate[tx.date] = byDate[tx.date] || []).push(tx);
         });
         const dayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
@@ -3355,7 +3427,7 @@
           const to = document.getElementById('reportToDate').value;
           rangedList = state.transactions.filter(t => (!f || t.date >= f) && (!to || t.date <= to));
         }
-        const txs = rangedList.filter(t => t.type === currentReportType);
+        const txs = rangedList.filter(t => t.type === currentReportType && !isDebtCashflowTx(t));
         const total = txs.reduce((s, t) => s + t.amount, 0);
         const grouped = {};
         txs.forEach(t => grouped[t.categoryId] = (grouped[t.categoryId] || 0) + t.amount);
@@ -3377,12 +3449,13 @@
             },
             options: { responsive: true, maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtVND(ctx.raw)}` } } } }
           });
+          window.__lastReportTxs = txs;
           document.getElementById('reportCategoryBreakdown').innerHTML = entries.map(([cid, val]) => {
             const cat = getCategory(cid), pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0.0';
             return `
-              <div class="space-y-1.5">
+              <div data-report-cat="${cid}" title="Nhấn để xem chi tiết danh mục con & giao dịch" class="space-y-1.5 p-2 -mx-2 rounded-xl cursor-pointer hover:bg-slate-50 transition">
                 <div class="flex items-center justify-between text-xs">
-                  <span class="flex items-center gap-2 font-semibold text-slate-800"><span class="w-2.5 h-2.5 rounded-full" style="background:${cat.color}"></span>${cat.name}</span>
+                  <span class="flex items-center gap-2 font-semibold text-slate-800"><span class="w-2.5 h-2.5 rounded-full" style="background:${cat.color}"></span>${escapeHtml(cat.name)} <span class="text-[10px] text-misa-600 font-medium">›</span></span>
                   <span class="font-bold text-slate-900">${fmtVND(val)} <span class="font-normal text-slate-400">(${pct}%)</span></span>
                 </div>
                 <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${cat.color}"></div></div>
@@ -3392,7 +3465,7 @@
 
         const months = getLast6Months();
         const netSeries = months.map(m => {
-          const list = getMonthTransactions(m.year, m.month);
+          const list = getMonthTransactions(m.year, m.month).filter(t => !isDebtCashflowTx(t));
           return Math.round((list.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0) - list.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0)) / 1000);
         });
         if (reportTrendChart) { reportTrendChart.destroy(); reportTrendChart = null; }
@@ -3570,12 +3643,23 @@
       }
 
       function exportCsv() {
-        const header = ['Ngay', 'Loai', 'SoTien', 'DanhMuc', 'Vi', 'DenVi', 'GhiChu'];
-        const rows = state.transactions.sort((a, b) => b.date.localeCompare(a.date)).map(t => [
-          t.date, t.type === 'income' ? 'Thu' : (t.type === 'expense' ? 'Chi' : 'Chuyen khoan'), t.amount,
-          getCategory(t.categoryId).name, getWallet(t.walletId)?.name || '',
-          t.toWalletId ? (getWallet(t.toWalletId)?.name || '') : '', `"${String(t.note || '').replace(/"/g, '""')}"`
-        ].join(','));
+        const header = ['Ngay', 'Gio', 'Loai', 'SoTien', 'DanhMucCha', 'DanhMucCon', 'DoiTuong', 'Vi', 'DenVi', 'GhiChu'];
+        const rows = state.transactions.slice().sort((a, b) => b.date.localeCompare(a.date) || String(b.time || '').localeCompare(String(a.time || ''))).map(t => {
+          const { subCategory, cleanNote } = splitSubAndNote(t);
+          const ct = getContact(t.contactId);
+          return [
+            t.date,
+            t.time || '',
+            t.type === 'income' ? 'Thu' : (t.type === 'expense' ? 'Chi' : 'Chuyen khoan'),
+            t.amount,
+            `"${String(getCategory(t.categoryId).name).replace(/"/g, '""')}"`,
+            `"${String(subCategory || '').replace(/"/g, '""')}"`,
+            `"${String(ct ? ct.name : '').replace(/"/g, '""')}"`,
+            `"${String(getWallet(t.walletId)?.name || '').replace(/"/g, '""')}"`,
+            `"${String(t.toWalletId ? (getWallet(t.toWalletId)?.name || '') : '').replace(/"/g, '""')}"`,
+            `"${String(cleanNote || '').replace(/"/g, '""')}"`
+          ].join(',');
+        });
         const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -3611,7 +3695,7 @@
 
       document.getElementById('editBudgetBtn').addEventListener('click', () => {
         document.getElementById('budgetInput').value = (state.monthlyBudget || 15000000) / 1000;
-        const monthExp = getMonthTransactions(currentYear, currentMonth).filter(t => t.type === 'expense');
+        const monthExp = getMonthTransactions(currentYear, currentMonth).filter(t => t.type === 'expense' && !isDebtCashflowTx(t));
         const expCats = state.categories.filter(c => c.type === 'expense');
         const cMap = state.categoryBudgets || {};
         document.getElementById('catBudgetsList').innerHTML = expCats.map(c => {
@@ -3664,6 +3748,7 @@
 
         const recordNotif = (n) => {
           const tx = { id: genId('t'), ...buildNotifTx(n) };
+          syncTxToDebts(tx);
           state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
           if (n.saveAsTemplate && tx.type !== 'transfer') {
             state.templates = state.templates || [];
@@ -3783,6 +3868,7 @@
             const candidate = { type: n.type, amount: Number(n.amount), categoryId: catId, subCategory, contactId, walletId: n.walletId, toWalletId, date: n.date, time, note: userNote };
             const commitApprove = () => {
               const tx = { id: genId('t'), ...candidate };
+              syncTxToDebts(tx);
               state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
               if (n.saveAsTemplate && tx.type !== 'transfer') {
                 state.templates = state.templates || [];
@@ -4041,6 +4127,7 @@
           const candidate = { type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory, date, time, note, contactId };
           const commitNewTx = () => {
             const tx = { id: genId('t'), ...candidate };
+            syncTxToDebts(tx);
             state.transactions.unshift(tx); applyTxEffect(tx, 1);
             if (document.getElementById('txSaveAsTemplate').checked && currentTxType !== 'transfer') {
               state.templates = state.templates || [];
@@ -4144,6 +4231,31 @@
         saveState(); document.getElementById('walletModal').classList.add('hidden'); renderAll();
       });
 
+      document.getElementById('reportCategoryBreakdown').addEventListener('click', e => {
+        const row = e.target.closest('[data-report-cat]');
+        if (!row) return;
+        const cid = row.dataset.reportCat;
+        const cat = getCategory(cid);
+        const catTxs = (window.__lastReportTxs || []).filter(t => t.categoryId === cid).sort((a, b) => b.date.localeCompare(a.date) || String(b.time || '').localeCompare(String(a.time || '')));
+        const catTotal = catTxs.reduce((s, t) => s + t.amount, 0);
+        const subMap = {};
+        catTxs.forEach(t => {
+          const { subCategory } = splitSubAndNote(t);
+          const key = subCategory || '(Không có danh mục con)';
+          subMap[key] = (subMap[key] || 0) + t.amount;
+        });
+        const subEntries = Object.entries(subMap).sort((a, b) => b[1] - a[1]);
+        const subHtml = subEntries.map(([name, val]) => {
+          const p = catTotal > 0 ? ((val / catTotal) * 100).toFixed(1) : '0.0';
+          return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px]"><strong class="text-slate-800">${escapeHtml(name)}:</strong> <span class="text-misa-600 font-semibold">${fmtVND(val)}</span> <span class="text-slate-400">(${p}%)</span></span>`;
+        }).join('');
+        openTileDetailModal({
+          title: `Phân tích: ${cat.name}`,
+          subtitle: `${catTxs.length} giao dịch • Tổng: ${fmtVND(catTotal)}`,
+          summaryHtml: `<div class="flex flex-wrap gap-1.5">${subHtml}</div>`,
+          transactions: catTxs
+        });
+      });
       document.querySelectorAll('.rtype-btn').forEach(btn => btn.addEventListener('click', () => { currentReportType = btn.dataset.rtype; renderReportsView(); }));
 
       document.getElementById('sheetUrlInput').value = sheetCfg.url || '';
@@ -5048,7 +5160,7 @@
         if (el) el.addEventListener('click', fn);
       };
       bindTile('tileMonthIncome', () => {
-        const txs = getMonthTransactions(currentYear, currentMonth).filter(t => t.type === 'income').sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')));
+        const txs = getMonthTransactions(currentYear, currentMonth).filter(t => t.type === 'income' && !isDebtCashflowTx(t)).sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')));
         const total = txs.reduce((s, t) => s + t.amount, 0);
         openTileDetailModal({
           title: `Chi tiết Thu tháng ${currentMonth}/${currentYear}`,
@@ -5057,7 +5169,7 @@
         });
       });
       bindTile('tileMonthExpense', () => {
-        const txs = getMonthTransactions(currentYear, currentMonth).filter(t => t.type === 'expense').sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')));
+        const txs = getMonthTransactions(currentYear, currentMonth).filter(t => t.type === 'expense' && !isDebtCashflowTx(t)).sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')));
         const total = txs.reduce((s, t) => s + t.amount, 0);
         openTileDetailModal({
           title: `Chi tiết Chi tháng ${currentMonth}/${currentYear}`,
@@ -5066,7 +5178,7 @@
         });
       });
       bindTile('tileMonthNet', () => {
-        const txs = getMonthTransactions(currentYear, currentMonth).filter(t => t.type === 'income' || t.type === 'expense').sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')));
+        const txs = getMonthTransactions(currentYear, currentMonth).filter(t => (t.type === 'income' || t.type === 'expense') && !isDebtCashflowTx(t)).sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')));
         const inc = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
         const exp = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
         openTileDetailModal({
@@ -5078,7 +5190,7 @@
       });
       bindTile('tileMonthBudget', (e) => {
         if (e.target.closest('#editBudgetBtn')) return;
-        const txs = getMonthTransactions(currentYear, currentMonth).filter(t => t.type === 'expense').sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')));
+        const txs = getMonthTransactions(currentYear, currentMonth).filter(t => t.type === 'expense' && !isDebtCashflowTx(t)).sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')));
         const total = txs.reduce((s, t) => s + t.amount, 0);
         openTileDetailModal({
           title: `Chi tiêu trong hạn mức tháng ${currentMonth}/${currentYear}`,
