@@ -441,14 +441,19 @@
               <div>
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
                   <i data-lucide="image-plus" class="w-5 h-5 text-misa-600"></i>
-                  Quét ảnh chụp màn hình thông báo (OCR)
+                  Quét ảnh chụp màn hình thông báo
                 </h3>
-                <p class="text-xs text-slate-500 mt-0.5">Chế độ chỉ quét khoản CHI — tự bỏ qua thông báo khoản THU (để bạn tự ghi).</p>
+                <p class="text-xs text-slate-500 mt-0.5">Quét cả khoản <strong>THU &amp; CHI</strong> từ mọi ngân hàng/ví • Tự gợi ý danh mục cha, con, ngày &amp; giờ.</p>
               </div>
-              <select id="ocrLangSelect" class="px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="scannerEngineBadge" class="px-2.5 py-1.5 text-[11px] font-bold rounded-xl border transition bg-slate-100 text-slate-600 border-slate-200 hover:border-indigo-300">
+                  OCR cơ bản • Gắn Gemini Key
+                </button>
+                <select id="ocrLangSelect" class="px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none">
                 <option value="vie+eng">Tiếng Việt + Anh (chuẩn)</option>
                 <option value="eng">Nhanh (tin không dấu)</option>
-              </select>
+                </select>
+              </div>
             </div>
 
             <label id="ocrDropZone" for="ocrFileInput" class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-6 cursor-pointer transition text-center">
@@ -1281,6 +1286,34 @@
             <p class="text-[11px] text-slate-500">Dễ nhìn hơn khi ghi chép buổi tối</p>
           </div>
           <button id="settingsDarkToggle" class="px-3 py-1.5 rounded-lg bg-misa-500 text-white text-xs font-semibold">Bật / Tắt</button>
+        </div>
+
+        <div class="space-y-2.5 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-indigo-800 uppercase tracking-wide flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Gemini Vision AI (Quét ảnh)
+            </p>
+            <span id="geminiStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-500">Chưa gắn Key</span>
+          </div>
+          <p class="text-[11px] text-slate-600">Đọc chính xác mọi ảnh ngân hàng (VietinBank, VCB, TCB, MB, MoMo...), bỏ qua đồng hồ điện thoại và tự gợi ý danh mục cha/con. Key chỉ lưu riêng trên máy này (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-700 font-semibold underline">lấy key miễn phí</a>).</p>
+          <div class="flex gap-1.5">
+            <input id="geminiApiKeyInput" type="password" placeholder="Dán Gemini API Key (AIza...)" class="flex-1 px-3 py-2 text-xs bg-white border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400/30" />
+            <button id="toggleGeminiKeyBtn" type="button" class="px-2.5 py-2 rounded-lg bg-white border border-indigo-200 text-slate-600 text-xs font-semibold hover:bg-indigo-50">Hiện</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="geminiModelSelect" class="flex-1 min-w-[160px] px-2.5 py-2 text-xs bg-white border border-indigo-200 rounded-lg focus:outline-none">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Khuyên dùng - nhanh &amp; chuẩn)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (Siêu chính xác - ảnh khó)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash (Dự phòng tốc độ cao)</option>
+            </select>
+            <button id="testGeminiCfgBtn" type="button" class="px-3 py-2 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-bold">Kiểm tra</button>
+            <button id="saveGeminiCfgBtn" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Lưu</button>
+          </div>
+          <label class="flex items-center gap-2 text-[11px] font-medium text-slate-700 cursor-pointer">
+            <input id="geminiAutoScanInput" type="checkbox" checked class="rounded border-indigo-300 text-indigo-600" />
+            Tự động ưu tiên Gemini AI khi quét ảnh (tự chuyển về OCR thường nếu lỗi/mất mạng)
+          </label>
         </div>
 
         <div class="space-y-2 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
@@ -2230,59 +2263,6 @@
         return /\b(cho vay|di vay|tra no|thu no)\b/.test(norm);
       }
 
-      function isDuplicateInQueue(item) {
-        const amt = Number(item.amount) || 0;
-        if (amt <= 0) return false;
-        const cDate = String(item.date || '').trim();
-        const cMin = timeToMinutes(item.time);
-        const cType = item.type || '';
-        return (state.notifQueue || []).some(q => {
-          if (q.status !== 'pending') return false;
-          if (q.type !== cType) return false;
-          if (Number(q.amount) !== amt) return false;
-          if (String(q.date || '').trim() !== cDate) return false;
-          const qMin = timeToMinutes(q.time);
-          if (cMin !== null && qMin !== null) {
-            return Math.abs(cMin - qMin) <= 2;
-          }
-          const cRaw = normalizeTextNoAccent(item.content || item.raw || '').slice(0, 24);
-          const qRaw = normalizeTextNoAccent(q.content || q.raw || '').slice(0, 24);
-          return !!(cRaw && qRaw && cRaw === qRaw);
-        });
-      }
-
-      function syncTxToDebts(tx) {
-        if (!tx || tx.debtId || tx.type === 'transfer') return;
-        const catId = LEGACY_CAT_MAP[tx.categoryId] || tx.categoryId;
-        const ct = getContact(tx.contactId);
-        if (!ct) return;
-        state.debts = state.debts || [];
-        if (catId === 'exp_cho_vay' || catId === 'inc_di_vay') {
-          const dType = catId === 'exp_cho_vay' ? 'lent' : 'borrowed';
-          const d = {
-            id: genId('d'),
-            type: dType,
-            person: ct.name,
-            principal: Number(tx.amount) || 0,
-            paid: 0,
-            walletId: tx.walletId,
-            startDate: tx.date,
-            dueDate: '',
-            note: tx.note || (dType === 'lent' ? 'Cho vay' : 'Đi vay')
-          };
-          state.debts.unshift(d);
-          tx.debtId = d.id;
-        } else if (catId === 'inc_thu_no' || catId === 'exp_tra_no') {
-          const dType = catId === 'inc_thu_no' ? 'lent' : 'borrowed';
-          const pNorm = normalizeTextNoAccent(ct.name);
-          const target = state.debts.find(d => d.type === dType && (d.principal - d.paid) > 0 && normalizeTextNoAccent(d.person) === pNorm);
-          if (target) {
-            target.paid = Math.min(target.principal, (Number(target.paid) || 0) + (Number(tx.amount) || 0));
-            tx.debtId = target.id;
-          }
-        }
-      }
-
       function isLoanCategory(catId) {
         if (!catId || catId === 'transfer') return false;
         const mapped = LEGACY_CAT_MAP[catId] || catId;
@@ -2593,6 +2573,201 @@
         return { items: results, skippedIncome };
       }
 
+      // ===== GEMINI VISION AI INTEGRATION =====
+      const GEMINI_CFG_KEY = 'so_thu_chi_gemini_cfg_v1';
+      function loadGeminiCfg() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(GEMINI_CFG_KEY) || '{}');
+          return {
+            apiKey: String(saved.apiKey || '').trim(),
+            model: String(saved.model || 'gemini-2.5-flash').trim(),
+            enabled: saved.enabled !== false
+          };
+        } catch (e) {
+          return { apiKey: '', model: 'gemini-2.5-flash', enabled: true };
+        }
+      }
+      let geminiCfg = loadGeminiCfg();
+      function saveGeminiCfg() {
+        try { localStorage.setItem(GEMINI_CFG_KEY, JSON.stringify(geminiCfg)); } catch (e) {}
+        updateGeminiStatusUI();
+      }
+      function isGeminiReady() {
+        return !!(geminiCfg.enabled && geminiCfg.apiKey && geminiCfg.apiKey.length >= 10);
+      }
+      function updateGeminiStatusUI() {
+        const st = document.getElementById('geminiStatusBadge');
+        if (st) {
+          if (isGeminiReady()) {
+            st.textContent = `Sẵn sàng (${geminiCfg.model})`;
+            st.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white';
+          } else if (geminiCfg.apiKey) {
+            st.textContent = 'Đang tắt';
+            st.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          } else {
+            st.textContent = 'Chưa gắn Key';
+            st.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-500';
+          }
+        }
+        const badge = document.getElementById('scannerEngineBadge');
+        if (badge) {
+          if (isGeminiReady()) {
+            badge.textContent = '✨ Gemini Vision AI';
+            badge.className = 'px-2.5 py-1.5 text-[11px] font-bold rounded-xl border transition bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
+          } else {
+            badge.textContent = 'OCR cơ bản • Gắn Gemini Key';
+            badge.className = 'px-2.5 py-1.5 text-[11px] font-bold rounded-xl border transition bg-slate-100 text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700';
+          }
+        }
+        const keyIn = document.getElementById('geminiApiKeyInput');
+        if (keyIn && document.activeElement !== keyIn) keyIn.value = geminiCfg.apiKey;
+        const modSel = document.getElementById('geminiModelSelect');
+        if (modSel) modSel.value = geminiCfg.model || 'gemini-2.5-flash';
+        const autoChk = document.getElementById('geminiAutoScanInput');
+        if (autoChk) autoChk.checked = geminiCfg.enabled !== false;
+      }
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+          };
+          reader.onerror = () => reject(new Error('Không đọc được ảnh'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function isDuplicateInPendingQueue(item) {
+        return (state.notifQueue || []).some(q => {
+          if (q.status !== 'pending') return false;
+          if (Number(q.amount) !== Number(item.amount)) return false;
+          if (q.type !== item.type) return false;
+          if (q.date !== item.date) return false;
+          if (q.time && item.time) return q.time === item.time;
+          return false;
+        });
+      }
+
+      async function extractTransactionsWithGemini(file) {
+        const base64Data = await fileToBase64(file);
+        const mimeType = file.type || 'image/jpeg';
+        const expCats = getSortedCategories('expense').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id).slice(0, 18) }));
+        const incCats = getSortedCategories('income').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id).slice(0, 10) }));
+        const wallets = state.wallets.filter(w => w.active !== false).map(w => ({ id: w.id, name: w.name }));
+        const contacts = (state.contacts || []).filter(c => c.active !== false).map(c => ({ id: c.id, name: c.name }));
+        const defaultDate = getTodayIsoDate();
+
+        const promptText = [
+          'Bạn là trợ lý trích xuất giao dịch ngân hàng Việt Nam từ ảnh chụp màn hình thông báo biến động số dư.',
+          'Hãy đọc TẤT CẢ giao dịch xuất hiện đầy đủ trong ảnh (CẢ khoản THU (+) và khoản CHI (-)).',
+          'Quy tắc bắt buộc:',
+          '1. BỎ QUA giờ trên thanh trạng thái điện thoại (vd 09:24), tab Thông báo/Biến động số dư, quảng cáo và số dư hiện tại.',
+          '2. Lấy giờ giao dịch CHÍNH XÁC nhất: ưu tiên dòng "Thời gian: dd/mm/yyyy HH:mm" hơn giờ tiêu đề thông báo.',
+          '3. Chuyển ngày sang định dạng YYYY-MM-DD (nếu thiếu năm dùng năm ' + currentYear + ', thiếu ngày dùng ' + defaultDate + ') và giờ sang HH:mm (24h).',
+          '4. amount là số nguyên dương (VNĐ). type là "income" nếu tiền vào (+), "expense" nếu tiền ra (-).',
+          '5. Chọn categoryId, subCategory, walletId, contactId phù hợp nhất CHỈ từ danh sách dưới đây (để chuỗi rỗng "" nếu không chắc).',
+          '6. Trả về MẢNG JSON thuần theo schema: [{"bank":"","type":"expense|income","amount":0,"date":"YYYY-MM-DD","time":"HH:mm","content":"","categoryId":"","subCategory":"","contactId":"","walletId":"","raw":""}]',
+          'Danh mục CHI: ' + JSON.stringify(expCats),
+          'Danh mục THU: ' + JSON.stringify(incCats),
+          'Danh sách ví: ' + JSON.stringify(wallets),
+          'Đối tượng: ' + JSON.stringify(contacts)
+        ].join('\n');
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiCfg.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(geminiCfg.apiKey)}`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inlineData: { mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        const data = await resp.json().catch(() => null);
+        if (!resp.ok || !data || data.error) {
+          const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${resp.status}`;
+          throw new Error(msg);
+        }
+        const rawText = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+        const arr = JSON.parse(cleaned);
+        if (!Array.isArray(arr)) return [];
+
+        const fallbackWallet = state.wallets.find(w => w.kind === 'bank') || state.wallets[0];
+        return arr.map(it => {
+          const type = it.type === 'income' ? 'income' : 'expense';
+          const amount = Math.round(Math.abs(Number(String(it.amount || 0).replace(/[^\d.]/g, '')))) || 0;
+          if (amount < 1000) return null;
+          const date = /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || '')) ? String(it.date) : parseTransactionDate(it.raw || '');
+          const time = /^\d{2}:\d{2}$/.test(String(it.time || '')) ? String(it.time) : parseTransactionTime(it.raw || '');
+          const bank = String(it.bank || 'Ngân hàng').trim();
+          const content = String(it.content || '').trim() || `Biến động ${bank}`;
+          const validCatId = it.categoryId && state.categories.some(c => c.id === it.categoryId && c.type === type)
+            ? it.categoryId
+            : guessCategory(content + ' ' + (it.raw || ''), type);
+          const validSubs = getSubCategories(validCatId);
+          const subCategory = (it.subCategory && validSubs.includes(it.subCategory)) ? it.subCategory : '';
+          const contactId = (it.contactId && (state.contacts || []).some(c => c.id === it.contactId)) ? it.contactId : '';
+          const bankWallet = state.wallets.find(w => w.id === it.walletId)
+            || state.wallets.find(w => w.name.toLowerCase().includes(bank.toLowerCase()))
+            || fallbackWallet;
+          const otherWallet = state.wallets.find(w => w.id !== bankWallet.id) || bankWallet;
+          return {
+            id: genId('n'),
+            status: 'pending',
+            bank,
+            raw: String(it.raw || `${date} ${time} ${type === 'income' ? '+' : '-'}${amount} ${content}`).trim(),
+            type,
+            amount,
+            categoryId: validCatId,
+            subCategory,
+            contactId,
+            walletId: bankWallet.id,
+            toWalletId: otherWallet.id,
+            date,
+            time,
+            note: '',
+            content,
+            source: 'gemini'
+          };
+        }).filter(Boolean);
+      }
+
+      async function testGeminiConnection() {
+        const key = (document.getElementById('geminiApiKeyInput').value || '').trim();
+        const model = (document.getElementById('geminiModelSelect').value || 'gemini-2.5-flash').trim();
+        if (!key) { showToast('Hãy dán Gemini API Key trước!'); return; }
+        const st = document.getElementById('geminiStatusBadge');
+        if (st) { st.textContent = 'Đang kiểm tra...'; st.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800'; }
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply with OK' }] }], generationConfig: { maxOutputTokens: 5 } })
+          });
+          const data = await resp.json().catch(() => null);
+          if (!resp.ok || !data || data.error) {
+            throw new Error((data && data.error && data.error.message) ? data.error.message : `HTTP ${resp.status}`);
+          }
+          geminiCfg = { apiKey: key, model, enabled: document.getElementById('geminiAutoScanInput').checked };
+          saveGeminiCfg();
+          showToast(`Kết nối Gemini AI (${model}) thành công!`);
+        } catch (err) {
+          if (st) { st.textContent = 'Lỗi kết nối'; st.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700'; }
+          showToast('Lỗi Gemini API: ' + (err.message || 'Kiểm tra lại API Key'));
+        }
+      }
+
       async function handleOcrFiles(fileList) {
         const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
         if (files.length === 0) return;
@@ -2610,69 +2785,88 @@
           return `<div class="relative w-16 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0"><img src="${u}" alt="Ảnh thông báo" class="w-full h-full object-cover" /></div>`;
         }).join('');
 
-        if (!window.Tesseract) {
-          showToast('Thư viện OCR chưa tải xong. Kiểm tra mạng và thử lại.');
-          return;
-        }
-
         progWrap.classList.remove('hidden');
-        progBar.style.width = '5%';
-        progPct.textContent = '5%';
-        progLabel.textContent = `Đang chuẩn bị quét ${files.length} ảnh...`;
+        progBar.style.width = '8%';
+        progPct.textContent = '8%';
 
-        let allRawText = '';
+        const useGemini = isGeminiReady();
         let totalFound = 0;
-        let totalSkippedIncome = 0;
-        let totalQueueDup = 0;
+        let totalDupQueue = 0;
+        let fallbackCount = 0;
 
         try {
           for (let i = 0; i < files.length; i++) {
             const file = files[i];
-            const res = await window.Tesseract.recognize(file, lang, {
-              logger: m => {
-                if (m.status === 'recognizing text') {
-                  const pct = Math.round(((i + (m.progress || 0)) / files.length) * 100);
-                  progBar.style.width = pct + '%';
-                  progPct.textContent = pct + '%';
-                  progLabel.textContent = `Đang đọc ảnh ${i + 1}/${files.length}...`;
-                } else if (m.status === 'loading language traineddata') {
-                  progLabel.textContent = `Đang tải gói ngôn ngữ OCR (${lang})...`;
-                }
+            let extracted = [];
+            let usedFallback = false;
+
+            if (useGemini) {
+              progLabel.textContent = `✨ Gemini AI đang phân tích ảnh ${i + 1}/${files.length}...`;
+              const pct = Math.round(((i + 0.5) / files.length) * 100);
+              progBar.style.width = pct + '%';
+              progPct.textContent = pct + '%';
+              try {
+                extracted = await extractTransactionsWithGemini(file);
+              } catch (gErr) {
+                console.warn('Gemini failed, falling back to Tesseract:', gErr);
+                usedFallback = true;
+                fallbackCount++;
               }
-            });
-            const text = (res && res.data && res.data.text) ? res.data.text.trim() : '';
-            if (text) {
-              allRawText += (allRawText ? '\n\n' : '') + text;
-              const parsed = splitNotificationsFromOcr(text);
-              totalSkippedIncome += parsed.skippedIncome;
-              parsed.items.forEach(item => {
-                if (isDuplicateInQueue(item)) {
-                  totalQueueDup++;
-                } else {
-                  state.notifQueue.unshift(item);
-                  totalFound++;
+            } else {
+              usedFallback = true;
+            }
+
+            if (usedFallback) {
+              if (!window.Tesseract) {
+                if (useGemini) throw new Error('Gemini API lỗi và chưa tải được OCR dự phòng.');
+                showToast('Thư viện OCR chưa tải xong. Kiểm tra mạng và thử lại.');
+                return;
+              }
+              const res = await window.Tesseract.recognize(file, lang, {
+                logger: m => {
+                  if (m.status === 'recognizing text') {
+                    const pct = Math.round(((i + (m.progress || 0)) / files.length) * 100);
+                    progBar.style.width = pct + '%';
+                    progPct.textContent = pct + '%';
+                    progLabel.textContent = `${useGemini ? 'Chuyển về OCR dự phòng' : 'Đang đọc ảnh'} ${i + 1}/${files.length}...`;
+                  } else if (m.status === 'loading language traineddata') {
+                    progLabel.textContent = `Đang tải gói ngôn ngữ OCR (${lang})...`;
+                  }
                 }
               });
+              const text = (res && res.data && res.data.text) ? res.data.text.trim() : '';
+              if (text) {
+                extracted = splitNotificationsFromOcr(text).items;
+              }
             }
+
+            extracted.forEach(item => {
+              if (isDuplicateInPendingQueue(item)) {
+                totalDupQueue++;
+                return;
+              }
+              state.notifQueue.unshift(item);
+              totalFound++;
+            });
           }
 
-          // Paste box removed in V7; OCR pushes directly to approval queue.
           progBar.style.width = '100%';
           progPct.textContent = '100%';
-          const dupTxt = totalQueueDup > 0 ? ` (đã lọc ${totalQueueDup} thẻ trùng do chụp cuộn)` : '';
+          const dupNote = totalDupQueue > 0 ? ` (lọc bỏ ${totalDupQueue} thẻ trùng trong hàng chờ)` : '';
+          const modeLabel = useGemini && fallbackCount === 0 ? '✨ Gemini AI: ' : (fallbackCount > 0 ? 'OCR dự phòng: ' : '');
           progLabel.textContent = totalFound > 0
-            ? `Hoàn tất! Đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt${dupTxt}.`
-            : `Đã đọc xong ảnh nhưng không thấy giao dịch mới${dupTxt}.`;
+            ? `${modeLabel}Đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt${dupNote}.`
+            : `${modeLabel}Đã đọc xong ảnh nhưng không thấy giao dịch mới${dupNote}.`;
 
-          saveState();
+          saveStateLocalOnly();
           currentQueueTab = 'pending';
           renderAll();
           showToast(totalFound > 0
-            ? `Quét thành công ${totalFound} khoản CHI${skipNote}!`
-            : `Không tìm thấy khoản CHI${skipNote}.`);
+            ? `Quét thành công ${totalFound} giao dịch${dupNote}!`
+            : `Không tìm thấy giao dịch mới${dupNote}.`);
         } catch (err) {
-          progLabel.textContent = 'Không quét được ảnh. Hãy thử ảnh rõ nét hơn hoặc kiểm tra kết nối mạng.';
-          showToast('Lỗi OCR khi đọc ảnh.');
+          progLabel.textContent = 'Không quét được ảnh: ' + (err && err.message ? err.message : 'Kiểm tra kết nối mạng.');
+          showToast('Lỗi khi quét ảnh.');
         }
       }
 
@@ -2827,7 +3021,7 @@
         bar.className = 'h-full rounded-full transition-all ' + (pct >= 90 ? 'bg-rose-500' : (pct >= 70 ? 'bg-amber-500' : 'bg-misa-500'));
 
         // Recent transactions
-        const recent = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date) || String(b.time || '').localeCompare(String(a.time || '')) || b.id.localeCompare(a.id)).slice(0, 6);
+        const recent = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 6);
         const listEl = document.getElementById('recentTransactionsList');
         listEl.innerHTML = recent.length === 0
           ? `<div class="p-8 text-center text-sm text-slate-400">Chưa có giao dịch nào.</div>`
@@ -2972,7 +3166,7 @@
           return;
         }
         const byDate = {};
-        list.sort((a, b) => b.date.localeCompare(a.date) || String(b.time || '').localeCompare(String(a.time || '')) || b.id.localeCompare(a.id)).forEach(tx => {
+        list.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).forEach(tx => {
           (byDate[tx.date] = byDate[tx.date] || []).push(tx);
         });
         const dayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
@@ -3449,13 +3643,12 @@
             },
             options: { responsive: true, maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtVND(ctx.raw)}` } } } }
           });
-          window.__lastReportTxs = txs;
           document.getElementById('reportCategoryBreakdown').innerHTML = entries.map(([cid, val]) => {
             const cat = getCategory(cid), pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0.0';
             return `
-              <div data-report-cat="${cid}" title="Nhấn để xem chi tiết danh mục con & giao dịch" class="space-y-1.5 p-2 -mx-2 rounded-xl cursor-pointer hover:bg-slate-50 transition">
+              <div class="space-y-1.5">
                 <div class="flex items-center justify-between text-xs">
-                  <span class="flex items-center gap-2 font-semibold text-slate-800"><span class="w-2.5 h-2.5 rounded-full" style="background:${cat.color}"></span>${escapeHtml(cat.name)} <span class="text-[10px] text-misa-600 font-medium">›</span></span>
+                  <span class="flex items-center gap-2 font-semibold text-slate-800"><span class="w-2.5 h-2.5 rounded-full" style="background:${cat.color}"></span>${cat.name}</span>
                   <span class="font-bold text-slate-900">${fmtVND(val)} <span class="font-normal text-slate-400">(${pct}%)</span></span>
                 </div>
                 <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${cat.color}"></div></div>
@@ -3643,23 +3836,12 @@
       }
 
       function exportCsv() {
-        const header = ['Ngay', 'Gio', 'Loai', 'SoTien', 'DanhMucCha', 'DanhMucCon', 'DoiTuong', 'Vi', 'DenVi', 'GhiChu'];
-        const rows = state.transactions.slice().sort((a, b) => b.date.localeCompare(a.date) || String(b.time || '').localeCompare(String(a.time || ''))).map(t => {
-          const { subCategory, cleanNote } = splitSubAndNote(t);
-          const ct = getContact(t.contactId);
-          return [
-            t.date,
-            t.time || '',
-            t.type === 'income' ? 'Thu' : (t.type === 'expense' ? 'Chi' : 'Chuyen khoan'),
-            t.amount,
-            `"${String(getCategory(t.categoryId).name).replace(/"/g, '""')}"`,
-            `"${String(subCategory || '').replace(/"/g, '""')}"`,
-            `"${String(ct ? ct.name : '').replace(/"/g, '""')}"`,
-            `"${String(getWallet(t.walletId)?.name || '').replace(/"/g, '""')}"`,
-            `"${String(t.toWalletId ? (getWallet(t.toWalletId)?.name || '') : '').replace(/"/g, '""')}"`,
-            `"${String(cleanNote || '').replace(/"/g, '""')}"`
-          ].join(',');
-        });
+        const header = ['Ngay', 'Loai', 'SoTien', 'DanhMuc', 'Vi', 'DenVi', 'GhiChu'];
+        const rows = state.transactions.sort((a, b) => b.date.localeCompare(a.date)).map(t => [
+          t.date, t.type === 'income' ? 'Thu' : (t.type === 'expense' ? 'Chi' : 'Chuyen khoan'), t.amount,
+          getCategory(t.categoryId).name, getWallet(t.walletId)?.name || '',
+          t.toWalletId ? (getWallet(t.toWalletId)?.name || '') : '', `"${String(t.note || '').replace(/"/g, '""')}"`
+        ].join(','));
         const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -3748,7 +3930,6 @@
 
         const recordNotif = (n) => {
           const tx = { id: genId('t'), ...buildNotifTx(n) };
-          syncTxToDebts(tx);
           state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
           if (n.saveAsTemplate && tx.type !== 'transfer') {
             state.templates = state.templates || [];
@@ -3868,7 +4049,6 @@
             const candidate = { type: n.type, amount: Number(n.amount), categoryId: catId, subCategory, contactId, walletId: n.walletId, toWalletId, date: n.date, time, note: userNote };
             const commitApprove = () => {
               const tx = { id: genId('t'), ...candidate };
-              syncTxToDebts(tx);
               state.transactions.unshift(tx); applyTxEffect(tx, 1); n.status = 'approved';
               if (n.saveAsTemplate && tx.type !== 'transfer') {
                 state.templates = state.templates || [];
@@ -4127,7 +4307,6 @@
           const candidate = { type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory, date, time, note, contactId };
           const commitNewTx = () => {
             const tx = { id: genId('t'), ...candidate };
-            syncTxToDebts(tx);
             state.transactions.unshift(tx); applyTxEffect(tx, 1);
             if (document.getElementById('txSaveAsTemplate').checked && currentTxType !== 'transfer') {
               state.templates = state.templates || [];
@@ -4231,31 +4410,6 @@
         saveState(); document.getElementById('walletModal').classList.add('hidden'); renderAll();
       });
 
-      document.getElementById('reportCategoryBreakdown').addEventListener('click', e => {
-        const row = e.target.closest('[data-report-cat]');
-        if (!row) return;
-        const cid = row.dataset.reportCat;
-        const cat = getCategory(cid);
-        const catTxs = (window.__lastReportTxs || []).filter(t => t.categoryId === cid).sort((a, b) => b.date.localeCompare(a.date) || String(b.time || '').localeCompare(String(a.time || '')));
-        const catTotal = catTxs.reduce((s, t) => s + t.amount, 0);
-        const subMap = {};
-        catTxs.forEach(t => {
-          const { subCategory } = splitSubAndNote(t);
-          const key = subCategory || '(Không có danh mục con)';
-          subMap[key] = (subMap[key] || 0) + t.amount;
-        });
-        const subEntries = Object.entries(subMap).sort((a, b) => b[1] - a[1]);
-        const subHtml = subEntries.map(([name, val]) => {
-          const p = catTotal > 0 ? ((val / catTotal) * 100).toFixed(1) : '0.0';
-          return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px]"><strong class="text-slate-800">${escapeHtml(name)}:</strong> <span class="text-misa-600 font-semibold">${fmtVND(val)}</span> <span class="text-slate-400">(${p}%)</span></span>`;
-        }).join('');
-        openTileDetailModal({
-          title: `Phân tích: ${cat.name}`,
-          subtitle: `${catTxs.length} giao dịch • Tổng: ${fmtVND(catTotal)}`,
-          summaryHtml: `<div class="flex flex-wrap gap-1.5">${subHtml}</div>`,
-          transactions: catTxs
-        });
-      });
       document.querySelectorAll('.rtype-btn').forEach(btn => btn.addEventListener('click', () => { currentReportType = btn.dataset.rtype; renderReportsView(); }));
 
       document.getElementById('sheetUrlInput').value = sheetCfg.url || '';
@@ -5227,6 +5381,48 @@
           transactions: related
         });
       });
+
+      // Wire Gemini API settings UI
+      const gemSaveBtn = document.getElementById('saveGeminiCfgBtn');
+      if (gemSaveBtn) {
+        gemSaveBtn.addEventListener('click', () => {
+          geminiCfg = {
+            apiKey: (document.getElementById('geminiApiKeyInput').value || '').trim(),
+            model: (document.getElementById('geminiModelSelect').value || 'gemini-2.5-flash').trim(),
+            enabled: document.getElementById('geminiAutoScanInput').checked
+          };
+          saveGeminiCfg();
+          showToast(geminiCfg.apiKey ? 'Đã lưu cấu hình Gemini AI!' : 'Đã xóa Gemini API Key (dùng OCR thường).');
+        });
+      }
+      const gemTestBtn = document.getElementById('testGeminiCfgBtn');
+      if (gemTestBtn) gemTestBtn.addEventListener('click', testGeminiConnection);
+      const gemTogBtn = document.getElementById('toggleGeminiKeyBtn');
+      if (gemTogBtn) {
+        gemTogBtn.addEventListener('click', () => {
+          const inp = document.getElementById('geminiApiKeyInput');
+          if (!inp) return;
+          const isPw = inp.type === 'password';
+          inp.type = isPw ? 'text' : 'password';
+          gemTogBtn.textContent = isPw ? 'Ẩn' : 'Hiện';
+        });
+      }
+      const gemAutoChk = document.getElementById('geminiAutoScanInput');
+      if (gemAutoChk) {
+        gemAutoChk.addEventListener('change', () => {
+          geminiCfg.enabled = gemAutoChk.checked;
+          saveGeminiCfg();
+        });
+      }
+      const scanBadge = document.getElementById('scannerEngineBadge');
+      if (scanBadge) {
+        scanBadge.addEventListener('click', () => {
+          updateGeminiStatusUI();
+          document.getElementById('settingsModal').classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        });
+      }
+      updateGeminiStatusUI();
 
       applyDarkMode();
       switchView('dashboard');
