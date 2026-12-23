@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sổ Thu Chi V10 - Sổ tích lũy, Trạng thái ví & Hạn mức chi</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -66,33 +66,6 @@
     html.dark .hover\:bg-slate-50:hover, html.dark .hover\:bg-slate-100:hover { background-color: #334155 !important; }
     html.dark .money-income { color: #34d399; }
     html.dark .money-expense { color: #fb7185; }
-
-    /* Mobile UX polish: prevent iOS input auto-zoom, safe area, smooth modal scroll */
-    .modal-sheet-body {
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
-      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-    }
-    @media (max-width: 639px) {
-      #txModal input, #txModal select, #txModal textarea,
-      #walletModal input, #walletModal select,
-      #assetModal input, #assetModal select, #assetModal textarea,
-      #debtModal input, #debtModal select, #debtModal textarea,
-      #debtPayModal input, #debtPayModal select,
-      #goalModal input, #goalModal select,
-      #goalMoveModal input, #goalMoveModal select,
-      #assetTradeModal input, #assetTradeModal select,
-      #budgetModal input, #catsModal input, #catsModal select,
-      #tplsModal input, #tplsModal select,
-      #contactsModal input, #contactsModal select,
-      #recurringModal input, #recurringModal select,
-      #view-scanner input, #view-scanner select {
-        font-size: 16px !important;
-      }
-      .mobile-bottom-nav {
-        padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-      }
-    }
   </style>
 </head>
 <body class="min-h-screen overflow-x-hidden">
@@ -818,14 +791,14 @@
 
   <!-- MODAL: Add/Edit Transaction -->
   <div id="txModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="txModalTitle" class="text-base font-bold text-slate-900">Ghi chép giao dịch</h3>
-        <button type="button" id="txModalClose" aria-label="Đóng" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 active:bg-slate-200 text-slate-600">
+        <button id="txModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <form id="txForm" class="p-5 space-y-4 overflow-y-auto flex-1 modal-sheet-body">
+      <form id="txForm" class="p-5 space-y-4">
         <input type="hidden" id="txEditId" />
         <div class="grid grid-cols-3 bg-slate-100 rounded-xl p-1 gap-1">
           <button type="button" data-txtype="expense" class="txtype-btn py-2 rounded-lg text-xs font-bold transition">Chi tiền</button>
@@ -930,14 +903,14 @@
 
   <!-- MODAL: Add Wallet -->
   <div id="walletModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm max-h-[92dvh] flex flex-col rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="walletModalTitle" class="text-base font-bold text-slate-900">Thêm tài khoản / ví</h3>
-        <button type="button" id="walletModalClose" aria-label="Đóng" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 active:bg-slate-200 text-slate-600">
+        <button id="walletModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <form id="walletForm" class="p-5 space-y-4 overflow-y-auto flex-1 modal-sheet-body">
+      <form id="walletForm" class="p-5 space-y-4">
         <input type="hidden" id="walletEditId" />
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Tên tài khoản / ví</label>
@@ -998,14 +971,14 @@
 
   <!-- MODAL: Add/Edit Other Asset (Gold, Silver, etc.) -->
   <div id="assetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="assetModalTitle" class="text-base font-bold text-slate-900">Thêm tài sản (Vàng, Bạc...)</h3>
-        <button type="button" id="assetModalClose" aria-label="Đóng" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 active:bg-slate-200 text-slate-600">
+        <button id="assetModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <form id="assetForm" class="p-5 space-y-3.5 overflow-y-auto flex-1 modal-sheet-body">
+      <form id="assetForm" class="p-5 space-y-3.5">
         <input type="hidden" id="assetEditId" />
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -1073,14 +1046,14 @@
 
   <!-- MODAL: Add Debt (Cho vay / Đi vay) -->
   <div id="debtModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="debtModalTitle" class="text-base font-bold text-slate-900">Thêm khoản nợ / cho vay</h3>
-        <button type="button" id="debtModalClose" aria-label="Đóng" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 active:bg-slate-200 text-slate-600">
+        <button id="debtModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <form id="debtForm" class="p-5 space-y-3.5 overflow-y-auto flex-1 modal-sheet-body">
+      <form id="debtForm" class="p-5 space-y-3.5">
         <input type="hidden" id="debtEditId" />
         <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 gap-1">
           <button type="button" data-debttype="lent" class="debttype-btn py-2 rounded-lg text-xs font-bold transition">Cho vay (Người khác nợ)</button>
@@ -1127,14 +1100,14 @@
 
   <!-- MODAL: Repay / Collect Debt -->
   <div id="debtPayModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm max-h-[92dvh] flex flex-col rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="debtPayTitle" class="text-base font-bold text-slate-900">Ghi nhận thu / trả nợ</h3>
-        <button type="button" id="debtPayClose" aria-label="Đóng" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 active:bg-slate-200 text-slate-600">
+        <button id="debtPayClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <form id="debtPayForm" class="p-5 space-y-4 overflow-y-auto flex-1 modal-sheet-body">
+      <form id="debtPayForm" class="p-5 space-y-4">
         <input type="hidden" id="debtPayId" />
         <p id="debtPaySubtitle" class="text-xs text-slate-500"></p>
         <div>
@@ -1175,12 +1148,12 @@
 
   <!-- MODAL: Add / Edit Accumulation Book (Sổ tích lũy) -->
   <div id="goalModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="goalModalTitle" class="text-base font-bold text-slate-900">Thêm sổ tích lũy</h3>
-        <button type="button" id="goalModalClose" aria-label="Đóng" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 active:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button type="button" id="goalModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <form id="goalForm" class="p-5 space-y-3.5 overflow-y-auto flex-1 modal-sheet-body">
+      <form id="goalForm" class="p-5 space-y-3.5">
         <input type="hidden" id="goalEditId" />
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Tên mục tiêu tích lũy</label>
@@ -1216,12 +1189,12 @@
 
   <!-- MODAL: Deposit / Withdraw from Goal -->
   <div id="goalMoveModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm max-h-[92dvh] flex flex-col rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="goalMoveTitle" class="text-base font-bold text-slate-900">Nạp thêm / Rút tích lũy</h3>
-        <button type="button" id="goalMoveClose" aria-label="Đóng" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 active:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button type="button" id="goalMoveClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <form id="goalMoveForm" class="p-5 space-y-3.5 overflow-y-auto flex-1 modal-sheet-body">
+      <form id="goalMoveForm" class="p-5 space-y-3.5">
         <input type="hidden" id="goalMoveId" />
         <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 gap-1">
           <button type="button" data-gmtype="in" class="gmtype-btn py-2 rounded-lg text-xs font-bold transition">Nạp thêm (+)</button>
@@ -1240,14 +1213,14 @@
 
   <!-- MODAL: Asset Buy More / Sell Partial -->
   <div id="assetTradeModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm max-h-[92dvh] flex flex-col rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="assetTradeTitle" class="text-base font-bold text-slate-900">Mua thêm / Bán bớt</h3>
-        <button type="button" id="assetTradeClose" aria-label="Đóng" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 active:bg-slate-200 text-slate-600">
+        <button id="assetTradeClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <form id="assetTradeForm" class="p-5 space-y-3.5 overflow-y-auto flex-1 modal-sheet-body">
+      <form id="assetTradeForm" class="p-5 space-y-3.5">
         <input type="hidden" id="assetTradeId" />
         <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 gap-1">
           <button type="button" data-tradetype="buy" class="tradetype-btn py-2 rounded-lg text-xs font-bold transition">Mua thêm</button>
@@ -1272,14 +1245,14 @@
 
   <!-- MODAL: Settings / Backup JSON / Reset Data -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">Cài đặt & Quản lý dữ liệu</h3>
-        <button type="button" id="settingsModalClose" aria-label="Đóng" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 active:bg-slate-200 text-slate-600">
+        <button id="settingsModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div class="p-5 space-y-4 overflow-y-auto flex-1 modal-sheet-body">
+      <div class="p-5 space-y-4">
         <div class="space-y-2">
           <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Tùy chỉnh như MISA</p>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1360,45 +1333,70 @@
   <div id="catsModal" class="hidden fixed inset-0 z-[55] bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-        <h3 class="text-base font-bold text-slate-900">Quản lý danh mục thu / chi</h3>
-        <button id="catsModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" id="subCatBackBtn" class="hidden p-1.5 -ml-1.5 rounded-lg hover:bg-slate-100 text-slate-600 shrink-0" title="Quay lại danh mục cha">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+          <h3 id="catsModalTitle" class="text-base font-bold text-slate-900 truncate">Quản lý danh mục thu / chi</h3>
+        </div>
+        <button id="catsModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="p-4 space-y-3 overflow-y-auto flex-1">
-        <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 gap-1">
-          <button type="button" data-cattab="expense" class="cattab-btn py-1.5 rounded-lg text-xs font-bold transition">Danh mục CHI</button>
-          <button type="button" data-cattab="income" class="cattab-btn py-1.5 rounded-lg text-xs font-bold transition">Danh mục THU</button>
-        </div>
-        <form id="catForm" class="bg-slate-50 rounded-xl p-3 space-y-2.5 border border-slate-200">
-          <input type="hidden" id="catEditId" />
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="catNameInput" type="text" required placeholder="Tên danh mục (VD: Cafe, Con cái...)" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
-            <select id="catIconSelect" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg">
-              <option value="utensils">Ăn uống (utensils)</option>
-              <option value="coffee">Cà phê (coffee)</option>
-              <option value="car">Đi lại (car)</option>
-              <option value="shopping-bag">Mua sắm (shopping-bag)</option>
-              <option value="zap">Hóa đơn (zap)</option>
-              <option value="home">Nhà cửa (home)</option>
-              <option value="gamepad-2">Giải trí (gamepad-2)</option>
-              <option value="heart-pulse">Sức khỏe (heart-pulse)</option>
-              <option value="book-open">Học tập (book-open)</option>
-              <option value="baby">Con cái (baby)</option>
-              <option value="gift">Quà tặng (gift)</option>
-              <option value="banknote">Tiền mặt (banknote)</option>
-              <option value="briefcase">Công việc (briefcase)</option>
-              <option value="trending-up">Đầu tư (trending-up)</option>
-              <option value="tag">Khác (tag)</option>
-            </select>
+        <!-- Level 1: Danh mục cha -->
+        <div id="catParentView" class="space-y-3">
+          <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 gap-1">
+            <button type="button" data-cattab="expense" class="cattab-btn py-1.5 rounded-lg text-xs font-bold transition">Danh mục CHI</button>
+            <button type="button" data-cattab="income" class="cattab-btn py-1.5 rounded-lg text-xs font-bold transition">Danh mục THU</button>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div id="catColorPicker" class="flex items-center gap-1.5"></div>
-            <div class="flex gap-1.5">
-              <button type="button" id="catCancelEditBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Hủy</button>
-              <button type="submit" id="catSubmitBtn" class="px-3.5 py-1.5 rounded-lg bg-misa-500 text-white text-xs font-bold">Thêm danh mục</button>
+          <form id="catForm" class="bg-slate-50 rounded-xl p-3 space-y-2.5 border border-slate-200">
+            <input type="hidden" id="catEditId" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="catNameInput" type="text" required placeholder="Tên danh mục cha (VD: Ăn uống...)" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
+              <select id="catIconSelect" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg">
+                <option value="utensils">Ăn uống (utensils)</option>
+                <option value="coffee">Cà phê (coffee)</option>
+                <option value="car">Đi lại (car)</option>
+                <option value="shopping-bag">Mua sắm (shopping-bag)</option>
+                <option value="zap">Hóa đơn (zap)</option>
+                <option value="home">Nhà cửa (home)</option>
+                <option value="gamepad-2">Giải trí (gamepad-2)</option>
+                <option value="heart-pulse">Sức khỏe (heart-pulse)</option>
+                <option value="book-open">Học tập (book-open)</option>
+                <option value="baby">Con cái (baby)</option>
+                <option value="gift">Quà tặng (gift)</option>
+                <option value="banknote">Tiền mặt (banknote)</option>
+                <option value="briefcase">Công việc (briefcase)</option>
+                <option value="trending-up">Đầu tư (trending-up)</option>
+                <option value="tag">Khác (tag)</option>
+              </select>
             </div>
-          </div>
-        </form>
-        <div id="catsListContainer" class="divide-y divide-slate-100"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="catColorPicker" class="flex items-center gap-1.5"></div>
+              <div class="flex gap-1.5">
+                <button type="button" id="catCancelEditBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Hủy</button>
+                <button type="submit" id="catSubmitBtn" class="px-3.5 py-1.5 rounded-lg bg-misa-500 text-white text-xs font-bold">Thêm danh mục</button>
+              </div>
+            </div>
+          </form>
+          <p class="text-[11px] text-slate-500 px-0.5">Nhấn vào một <strong>danh mục cha</strong> bên dưới để quản lý <strong>danh mục con</strong>.</p>
+          <div id="catsListContainer" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <!-- Level 2: Danh mục con của cha đang chọn -->
+        <div id="catChildView" class="hidden space-y-3">
+          <div id="subCatParentBanner" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200"></div>
+          <form id="subCatForm" class="bg-slate-50 rounded-xl p-3 space-y-2.5 border border-slate-200">
+            <input type="hidden" id="subCatOldName" />
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="subCatNameInput" type="text" required placeholder="Tên danh mục con (VD: Cafe, Ăn sáng...)" class="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
+              <div class="flex gap-1.5 shrink-0">
+                <button type="button" id="subCatCancelEditBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Hủy</button>
+                <button type="submit" id="subCatSubmitBtn" class="px-3.5 py-1.5 rounded-lg bg-misa-500 text-white text-xs font-bold">Thêm danh mục con</button>
+              </div>
+            </div>
+          </form>
+          <div id="subCatsListContainer" class="divide-y divide-slate-100"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -2200,33 +2198,39 @@
         inc_duoc_cho_tang: ["Tip", "Anh Quân"]
       };
 
-      function getSubCategories(catId) {
+      function ensureSubCategoriesInitialized() {
+        if (state.subCategories && typeof state.subCategories === 'object' && state._subCatsSeeded) return;
+        const map = (state.subCategories && typeof state.subCategories === 'object') ? state.subCategories : {};
+        Object.keys(DEFAULT_SUBCATEGORIES).forEach(k => {
+          const s = new Set(Array.isArray(map[k]) ? map[k] : []);
+          DEFAULT_SUBCATEGORIES[k].forEach(name => s.add(name));
+          map[k] = Array.from(s);
+        });
         const txs = state.transactions || [];
-        const key = String(txs.length) + ':' + (txs[0] ? txs[0].id : '');
-        if (!subCatCache || subCatCacheKey !== key) {
-          subCatCache = {};
-          subCatCacheKey = key;
-          Object.keys(DEFAULT_SUBCATEGORIES).forEach(k => {
-            subCatCache[k] = new Set(DEFAULT_SUBCATEGORIES[k]);
-          });
-          for (let i = 0; i < txs.length; i++) {
-            const t = txs[i];
-            const tCat = LEGACY_CAT_MAP[t.categoryId] || t.categoryId;
-            let sc = '';
-            if (t.subCategory && String(t.subCategory).trim()) {
-              sc = String(t.subCategory).trim();
-            } else if (t.note && t.note[0] === '[') {
-              const m = String(t.note).match(/^\[([^\]]+)\]/);
-              if (m && m[1].trim()) sc = m[1].trim();
-            }
-            if (sc) {
-              if (!subCatCache[tCat]) subCatCache[tCat] = new Set();
-              subCatCache[tCat].add(sc);
-            }
+        for (let i = 0; i < txs.length; i++) {
+          const t = txs[i];
+          const tCat = LEGACY_CAT_MAP[t.categoryId] || t.categoryId;
+          let sc = '';
+          if (t.subCategory && String(t.subCategory).trim()) {
+            sc = String(t.subCategory).trim();
+          } else if (t.note && t.note[0] === '[') {
+            const m = String(t.note).match(/^\[([^\]]+)\]/);
+            if (m && m[1].trim()) sc = m[1].trim();
+          }
+          if (sc) {
+            if (!Array.isArray(map[tCat])) map[tCat] = [];
+            if (!map[tCat].includes(sc)) map[tCat].push(sc);
           }
         }
+        state.subCategories = map;
+        state._subCatsSeeded = true;
+      }
+
+      function getSubCategories(catId) {
+        ensureSubCategoriesInitialized();
         const resolved = LEGACY_CAT_MAP[catId] || catId;
-        return subCatCache[resolved] ? Array.from(subCatCache[resolved]) : [];
+        const list = state.subCategories[resolved];
+        return Array.isArray(list) ? list.slice() : [];
       }
 
       function splitSubAndNote(tx) {
@@ -4075,9 +4079,8 @@
         if (editId) {
           const old = state.transactions.find(t => t.id === editId);
           if (old) { applyTxEffect(old, -1); Object.assign(old, { type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory, date, time, note, contactId }); applyTxEffect(old, 1); }
-          document.getElementById('txModal').classList.add('hidden');
           showToast('Đã cập nhật giao dịch!');
-          try { saveState(); renderAll(); } catch (err) { console.error(err); }
+          saveState(); document.getElementById('txModal').classList.add('hidden'); renderAll();
         } else {
           const candidate = { type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory, date, time, note, contactId };
           const commitNewTx = () => {
@@ -4089,9 +4092,8 @@
               state.templates = state.templates.slice(0, 8);
             }
             pushActionToSheet({ action: 'add_tx', tx: { ...tx, categoryName: getCategory(categoryId).name, walletName: getWallet(walletId)?.name || '', source: 'Webapp' } });
-            document.getElementById('txModal').classList.add('hidden');
             showToast('Đã ghi chép giao dịch!');
-            try { saveState(); renderAll(); } catch (err) { console.error(err); }
+            saveState(); document.getElementById('txModal').classList.add('hidden'); renderAll();
           };
           const skipNewTx = () => {
             showToast('Đã bỏ qua giao dịch trùng.');
@@ -4494,7 +4496,57 @@
         ).join('');
       }
 
+      let currentSubParentId = null;
+
       function renderCatsModal() {
+        ensureSubCategoriesInitialized();
+        const isChild = !!currentSubParentId;
+        document.getElementById('catParentView').classList.toggle('hidden', isChild);
+        document.getElementById('catChildView').classList.toggle('hidden', !isChild);
+        document.getElementById('subCatBackBtn').classList.toggle('hidden', !isChild);
+
+        if (isChild) {
+          const parent = state.categories.find(c => c.id === currentSubParentId);
+          if (!parent) { currentSubParentId = null; renderCatsModal(); return; }
+          document.getElementById('catsModalTitle').textContent = `Danh mục con: ${parent.name}`;
+          document.getElementById('subCatParentBanner').innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${parent.color}18;color:${parent.color}">
+                <i data-lucide="${parent.icon}" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(parent.name)}</p>
+                <p class="text-[11px] text-slate-500">${parent.type === 'income' ? 'Danh mục THU' : 'Danh mục CHI'} • ${getSubCategories(parent.id).length} danh mục con</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 shrink-0">Cha</span>`;
+
+          const subs = getSubCategories(parent.id);
+          const countMap = {};
+          (state.transactions || []).forEach(t => {
+            const tCat = LEGACY_CAT_MAP[t.categoryId] || t.categoryId;
+            if (tCat !== parent.id) return;
+            const { subCategory } = splitSubAndNote(t);
+            if (subCategory) countMap[subCategory] = (countMap[subCategory] || 0) + 1;
+          });
+          document.getElementById('subCatsListContainer').innerHTML = subs.length === 0
+            ? `<p class="text-xs text-slate-400 text-center py-6">Chưa có danh mục con nào cho "${escapeHtml(parent.name)}". Thêm ở ô phía trên.</p>`
+            : subs.map(sc => `
+              <div class="py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(sc)}</p>
+                  <p class="text-[11px] text-slate-400">${countMap[sc] || 0} giao dịch</p>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" data-edit-subcat="${escapeHtml(sc)}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg">Sửa</button>
+                  <button type="button" data-del-subcat="${escapeHtml(sc)}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Xóa</button>
+                </div>
+              </div>`).join('');
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        document.getElementById('catsModalTitle').textContent = 'Quản lý danh mục thu / chi';
         document.querySelectorAll('.cattab-btn').forEach(btn => {
           const active = btn.dataset.cattab === currentCatTab;
           btn.classList.toggle('bg-misa-500', active); btn.classList.toggle('text-white', active);
@@ -4502,27 +4554,43 @@
         });
         renderCatColorPicker();
         const items = state.categories.filter(c => c.type === currentCatTab);
-        document.getElementById('catsListContainer').innerHTML = items.map(c => `
-          <div class="py-2.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
+        document.getElementById('catsListContainer').innerHTML = items.map(c => {
+          const subCount = getSubCategories(c.id).length;
+          return `
+          <div data-open-subcat="${c.id}" class="py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 rounded-xl px-2 -mx-2 cursor-pointer transition">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${c.color}18;color:${c.color}">
                 <i data-lucide="${c.icon}" class="w-4 h-4"></i>
               </div>
-              <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</span>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</p>
+                <p class="text-[11px] text-slate-400">${subCount} danh mục con</p>
+              </div>
             </div>
-            <div class="flex gap-1.5 shrink-0">
-              <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg">Sửa</button>
-              <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Xóa</button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-open-subcat="${c.id}" class="text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 px-2 py-1 rounded-lg">Con ›</button>
+              <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2 py-1 rounded-lg">Sửa</button>
+              <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">Xóa</button>
             </div>
-          </div>`).join('');
+          </div>`;
+        }).join('');
         if (window.lucide) lucide.createIcons();
       }
 
+      function resetSubCatForm() {
+        document.getElementById('subCatOldName').value = '';
+        document.getElementById('subCatForm').reset();
+        document.getElementById('subCatSubmitBtn').textContent = 'Thêm danh mục con';
+        document.getElementById('subCatCancelEditBtn').classList.add('hidden');
+      }
+
       function openCatsModal() {
+        currentSubParentId = null;
         document.getElementById('catEditId').value = '';
         document.getElementById('catForm').reset();
         document.getElementById('catSubmitBtn').textContent = 'Thêm danh mục';
         document.getElementById('catCancelEditBtn').classList.add('hidden');
+        resetSubCatForm();
         document.getElementById('catsModal').classList.remove('hidden');
         renderCatsModal();
       }
@@ -4530,6 +4598,7 @@
       document.getElementById('openCatsModalBtn').addEventListener('click', () => { document.getElementById('settingsModal').classList.add('hidden'); openCatsModal(); });
       document.getElementById('txManageCatsBtn').addEventListener('click', openCatsModal);
       document.getElementById('catsModalClose').addEventListener('click', () => { document.getElementById('catsModal').classList.add('hidden'); updateTxModalTypeUI(); renderAll(); });
+      document.getElementById('subCatBackBtn').addEventListener('click', () => { currentSubParentId = null; resetSubCatForm(); renderCatsModal(); });
       document.querySelectorAll('.cattab-btn').forEach(btn => btn.addEventListener('click', () => { currentCatTab = btn.dataset.cattab; renderCatsModal(); }));
       document.getElementById('catColorPicker').addEventListener('click', e => {
         const b = e.target.closest('[data-pick-color]');
@@ -4548,10 +4617,13 @@
         if (editId) {
           const c = state.categories.find(x => x.id === editId);
           if (c) Object.assign(c, { name, icon, color: selectedCatColor });
-          showToast('Đã cập nhật danh mục!');
+          showToast('Đã cập nhật danh mục cha!');
         } else {
-          state.categories.push({ id: genId('cat'), name, type: currentCatTab, icon, color: selectedCatColor });
-          showToast('Đã thêm danh mục mới!');
+          const newId = genId('cat');
+          state.categories.push({ id: newId, name, type: currentCatTab, icon, color: selectedCatColor });
+          ensureSubCategoriesInitialized();
+          state.subCategories[newId] = [];
+          showToast('Đã thêm danh mục cha mới!');
         }
         document.getElementById('catEditId').value = ''; document.getElementById('catForm').reset();
         document.getElementById('catSubmitBtn').textContent = 'Thêm danh mục'; document.getElementById('catCancelEditBtn').classList.add('hidden');
@@ -4560,6 +4632,7 @@
       document.getElementById('catsListContainer').addEventListener('click', e => {
         const ed = e.target.closest('[data-edit-cat]');
         if (ed) {
+          e.stopPropagation();
           const c = state.categories.find(x => x.id === ed.dataset.editCat);
           if (!c) return;
           document.getElementById('catEditId').value = c.id;
@@ -4573,11 +4646,76 @@
         }
         const dl = e.target.closest('[data-del-cat]');
         if (dl) {
+          e.stopPropagation();
           const id = dl.dataset.delCat;
           const sameType = state.categories.filter(x => x.type === currentCatTab);
           if (sameType.length <= 1) { showToast('Cần giữ ít nhất 1 danh mục.'); return; }
           state.categories = state.categories.filter(x => x.id !== id);
-          saveState(); renderCatsModal(); updateTxModalTypeUI(); renderAll(); showToast('Đã xóa danh mục.');
+          if (state.subCategories) delete state.subCategories[id];
+          saveState(); renderCatsModal(); updateTxModalTypeUI(); renderAll(); showToast('Đã xóa danh mục cha.');
+          return;
+        }
+        const openSub = e.target.closest('[data-open-subcat]');
+        if (openSub) {
+          currentSubParentId = openSub.dataset.openSubcat;
+          resetSubCatForm();
+          renderCatsModal();
+        }
+      });
+
+      document.getElementById('subCatCancelEditBtn').addEventListener('click', resetSubCatForm);
+      document.getElementById('subCatForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!currentSubParentId) return;
+        ensureSubCategoriesInitialized();
+        const oldName = document.getElementById('subCatOldName').value.trim();
+        const newName = document.getElementById('subCatNameInput').value.trim();
+        if (!newName) return;
+        if (!Array.isArray(state.subCategories[currentSubParentId])) state.subCategories[currentSubParentId] = [];
+        const arr = state.subCategories[currentSubParentId];
+
+        if (oldName) {
+          const idx = arr.indexOf(oldName);
+          if (oldName !== newName && arr.includes(newName)) { showToast('Tên danh mục con này đã tồn tại.'); return; }
+          if (idx !== -1) arr[idx] = newName; else arr.push(newName);
+          let updated = 0;
+          (state.transactions || []).forEach(t => {
+            const tCat = LEGACY_CAT_MAP[t.categoryId] || t.categoryId;
+            if (tCat !== currentSubParentId) return;
+            if (t.subCategory === oldName) { t.subCategory = newName; updated++; }
+            else if (String(t.note || '').startsWith(`[${oldName}]`)) {
+              t.note = `[${newName}]` + String(t.note).slice(oldName.length + 2);
+              updated++;
+            }
+          });
+          showToast(updated > 0 ? `Đã đổi tên danh mục con & cập nhật ${updated} GD!` : 'Đã đổi tên danh mục con!');
+        } else {
+          if (arr.includes(newName)) { showToast('Danh mục con này đã tồn tại.'); return; }
+          arr.push(newName);
+          showToast('Đã thêm danh mục con!');
+        }
+        resetSubCatForm();
+        saveState(); renderCatsModal(); updateTxSubCategoryUI(''); renderAll();
+      });
+      document.getElementById('subCatsListContainer').addEventListener('click', e => {
+        if (!currentSubParentId) return;
+        const ed = e.target.closest('[data-edit-subcat]');
+        if (ed) {
+          const sc = ed.dataset.editSubcat;
+          document.getElementById('subCatOldName').value = sc;
+          document.getElementById('subCatNameInput').value = sc;
+          document.getElementById('subCatSubmitBtn').textContent = 'Lưu thay đổi';
+          document.getElementById('subCatCancelEditBtn').classList.remove('hidden');
+          document.getElementById('subCatNameInput').focus();
+          return;
+        }
+        const dl = e.target.closest('[data-del-subcat]');
+        if (dl) {
+          const sc = dl.dataset.delSubcat;
+          ensureSubCategoriesInitialized();
+          state.subCategories[currentSubParentId] = (state.subCategories[currentSubParentId] || []).filter(x => x !== sc);
+          saveState(); renderCatsModal(); updateTxSubCategoryUI(''); renderAll();
+          showToast(`Đã xóa danh mục con "${sc}".`);
         }
       });
 
@@ -5156,50 +5294,6 @@
           summaryHtml: `<div class="flex flex-wrap gap-4"><span>Gốc: <strong>${fmtVND(d.principal)}</strong></span><span>Đã ${isLent ? 'thu' : 'trả'}: <strong class="text-emerald-600">${fmtVND(d.paid)}</strong></span><span>Còn lại: <strong class="${isLent ? 'text-emerald-600' : 'text-rose-600'}">${fmtVND(rem)}</strong></span>${d.dueDate ? `<span>Hạn trả: <strong>${d.dueDate}</strong></span>` : ''}</div>`,
           transactions: related
         });
-      });
-
-      // Universal mobile-friendly modal dismissal: tap dark backdrop or press Escape
-      const ALL_MODAL_IDS = [
-        'txModal', 'walletModal', 'assetModal', 'debtModal', 'debtPayModal',
-        'budgetModal', 'goalModal', 'goalMoveModal', 'assetTradeModal',
-        'settingsModal', 'catsModal', 'tplsModal', 'contactsModal',
-        'recurringModal', 'confirmModal', 'tileDetailModal'
-      ];
-      function closeModalEl(modal) {
-        if (!modal) return;
-        modal.classList.add('hidden');
-        if (modal.id === 'confirmModal') confirmCallback = null;
-        syncBodyScrollLock();
-      }
-      function syncBodyScrollLock() {
-        const anyOpen = ALL_MODAL_IDS.some(id => {
-          const el = document.getElementById(id);
-          return el && !el.classList.contains('hidden');
-        });
-        document.body.classList.toggle('overflow-hidden', anyOpen);
-      }
-      ALL_MODAL_IDS.forEach(id => {
-        const modal = document.getElementById(id);
-        if (!modal) return;
-        modal.addEventListener('click', (e) => {
-          if (e.target === modal) closeModalEl(modal);
-        });
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        for (let i = ALL_MODAL_IDS.length - 1; i >= 0; i--) {
-          const modal = document.getElementById(ALL_MODAL_IDS[i]);
-          if (modal && !modal.classList.contains('hidden')) {
-            closeModalEl(modal);
-            break;
-          }
-        }
-      });
-      // Automatically keep body scroll lock in sync whenever any modal toggles hidden
-      const modalObs = new MutationObserver(syncBodyScrollLock);
-      ALL_MODAL_IDS.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) modalObs.observe(el, { attributes: true, attributeFilter: ['class'] });
       });
 
       applyDarkMode();
