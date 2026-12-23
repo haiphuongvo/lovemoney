@@ -7,7 +7,6 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -435,42 +434,39 @@
 
         <!-- VIEW 3: NOTIFICATION SCANNER -->
         <section id="view-scanner" class="view-section hidden space-y-5 anim-fade">
-          <!-- Screenshot OCR Upload Card (Primary Flow) -->
+          <!-- AI Vision Image Scanner Card -->
           <div class="glass-card rounded-2xl p-5 space-y-4 border-t-4 border-t-misa-500">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <i data-lucide="image-plus" class="w-5 h-5 text-misa-600"></i>
-                  Quét ảnh chụp màn hình thông báo (OCR)
+                  <i data-lucide="sparkles" class="w-5 h-5 text-misa-600"></i>
+                  Đọc ảnh giao dịch bằng AI (Gemini)
                 </h3>
-                <p class="text-xs text-slate-500 mt-0.5">Chế độ chỉ quét khoản CHI — tự bỏ qua thông báo khoản THU (để bạn tự ghi).</p>
+                <p class="text-xs text-slate-500 mt-0.5">AI tự đọc cả khoản THU & CHI từ ảnh chụp màn hình ngân hàng, tách đúng ngày giờ, gợi ý danh mục cha/con và đối tượng.</p>
               </div>
-              <select id="ocrLangSelect" class="px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none">
-                <option value="vie+eng">Tiếng Việt + Anh (chuẩn)</option>
-                <option value="eng">Nhanh (tin không dấu)</option>
-              </select>
+              <button type="button" id="aiKeyStatusBadge" title="Mở Cài đặt để nhập/đổi API Key" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:opacity-85 transition cursor-pointer">Chưa nhập API Key</button>
             </div>
 
-            <label id="ocrDropZone" for="ocrFileInput" class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-6 cursor-pointer transition text-center">
-              <input id="ocrFileInput" type="file" accept="image/*" multiple class="hidden" />
+            <label id="aiDropZone" for="aiFileInput" class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-6 cursor-pointer transition text-center">
+              <input id="aiFileInput" type="file" accept="image/*" multiple class="hidden" />
               <div class="w-12 h-12 rounded-2xl bg-misa-500 text-white flex items-center justify-center shadow-md shadow-blue-500/25">
                 <i data-lucide="camera" class="w-6 h-6"></i>
               </div>
-              <p class="text-sm font-bold text-slate-800">Chạm để chọn ảnh chụp thông báo</p>
-              <p class="text-xs text-slate-500">Hỗ trợ chọn nhiều ảnh cùng lúc (PNG, JPG, HEIC/WEBP) • Xử lý trực tiếp trên máy</p>
+              <p class="text-sm font-bold text-slate-800">Chạm hoặc kéo thả ảnh chụp thông báo ngân hàng</p>
+              <p class="text-xs text-slate-500">Hỗ trợ nhiều ảnh cùng lúc (PNG, JPG, WEBP) • Đọc trực tiếp bằng AI</p>
             </label>
 
             <!-- Preview thumbnails -->
-            <div id="ocrPreviewRow" class="hidden flex flex-wrap gap-2"></div>
+            <div id="aiPreviewRow" class="hidden flex flex-wrap gap-2"></div>
 
-            <!-- OCR Progress -->
-            <div id="ocrProgressWrap" class="hidden space-y-1.5 bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <!-- AI Progress -->
+            <div id="aiProgressWrap" class="hidden space-y-1.5 bg-slate-50 rounded-xl p-3 border border-slate-200">
               <div class="flex items-center justify-between text-xs">
-                <span id="ocrProgressLabel" class="font-semibold text-misa-700">Đang khởi tạo bộ nhận diện OCR...</span>
-                <span id="ocrProgressPct" class="font-bold text-slate-700">0%</span>
+                <span id="aiProgressLabel" class="font-semibold text-misa-700">Đang gửi ảnh cho AI phân tích...</span>
+                <span id="aiProgressPct" class="font-bold text-slate-700">0%</span>
               </div>
               <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div id="ocrProgressBar" class="h-full bg-misa-500 rounded-full transition-all" style="width:0%"></div>
+                <div id="aiProgressBar" class="h-full bg-misa-500 rounded-full transition-all" style="width:0%"></div>
               </div>
             </div>
           </div>
@@ -1245,14 +1241,38 @@
 
   <!-- MODAL: Settings / Backup JSON / Reset Data -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div class="bg-white w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
         <h3 class="text-base font-bold text-slate-900">Cài đặt & Quản lý dữ liệu</h3>
-        <button id="settingsModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" id="settingsModalClose" aria-label="Đóng cài đặt" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+          <span>Đóng</span>
         </button>
       </div>
-      <div class="p-5 space-y-4">
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <!-- Local AI Vision Config (moved from Scanner view) -->
+        <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-misa-700 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              Cấu hình AI đọc ảnh (Gemini)
+            </p>
+            <span id="settingsAiStatusText" class="text-[10px] font-semibold text-slate-500"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="aiApiKeyInput" type="password" autocomplete="off" placeholder="Dán Gemini API Key (chỉ lưu trên thiết bị này)..." class="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-misa-500/30" />
+            <button type="button" id="aiToggleKeyBtn" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0">Hiện</button>
+          </div>
+          <select id="aiModelSelect" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Khuyên dùng • Nhanh & mới nhất)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Chính xác cao)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Bản cũ)</option>
+          </select>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span class="leading-tight">Key chỉ lưu trên thiết bị này, không đồng bộ cloud.</span>
+            <button type="button" id="aiSaveCfgBtn" class="px-3 py-1.5 rounded-lg bg-misa-500 hover:bg-misa-600 text-white font-bold transition shrink-0">Lưu AI</button>
+          </div>
+        </div>
         <div class="space-y-2">
           <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Tùy chỉnh như MISA</p>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1325,6 +1345,9 @@
           </button>
         </div>
       </div>
+      <div class="px-5 py-3 border-t border-slate-100 bg-white shrink-0">
+        <button type="button" id="settingsModalCloseBtn" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">Đóng / Thoát cài đặt</button>
+      </div>
     </div>
   </div>
 
@@ -1333,70 +1356,45 @@
   <div id="catsModal" class="hidden fixed inset-0 z-[55] bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <button type="button" id="subCatBackBtn" class="hidden p-1.5 -ml-1.5 rounded-lg hover:bg-slate-100 text-slate-600 shrink-0" title="Quay lại danh mục cha">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-          </button>
-          <h3 id="catsModalTitle" class="text-base font-bold text-slate-900 truncate">Quản lý danh mục thu / chi</h3>
-        </div>
-        <button id="catsModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <h3 class="text-base font-bold text-slate-900">Quản lý danh mục thu / chi</h3>
+        <button id="catsModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="p-4 space-y-3 overflow-y-auto flex-1">
-        <!-- Level 1: Danh mục cha -->
-        <div id="catParentView" class="space-y-3">
-          <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 gap-1">
-            <button type="button" data-cattab="expense" class="cattab-btn py-1.5 rounded-lg text-xs font-bold transition">Danh mục CHI</button>
-            <button type="button" data-cattab="income" class="cattab-btn py-1.5 rounded-lg text-xs font-bold transition">Danh mục THU</button>
+        <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 gap-1">
+          <button type="button" data-cattab="expense" class="cattab-btn py-1.5 rounded-lg text-xs font-bold transition">Danh mục CHI</button>
+          <button type="button" data-cattab="income" class="cattab-btn py-1.5 rounded-lg text-xs font-bold transition">Danh mục THU</button>
+        </div>
+        <form id="catForm" class="bg-slate-50 rounded-xl p-3 space-y-2.5 border border-slate-200">
+          <input type="hidden" id="catEditId" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="catNameInput" type="text" required placeholder="Tên danh mục (VD: Cafe, Con cái...)" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
+            <select id="catIconSelect" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg">
+              <option value="utensils">Ăn uống (utensils)</option>
+              <option value="coffee">Cà phê (coffee)</option>
+              <option value="car">Đi lại (car)</option>
+              <option value="shopping-bag">Mua sắm (shopping-bag)</option>
+              <option value="zap">Hóa đơn (zap)</option>
+              <option value="home">Nhà cửa (home)</option>
+              <option value="gamepad-2">Giải trí (gamepad-2)</option>
+              <option value="heart-pulse">Sức khỏe (heart-pulse)</option>
+              <option value="book-open">Học tập (book-open)</option>
+              <option value="baby">Con cái (baby)</option>
+              <option value="gift">Quà tặng (gift)</option>
+              <option value="banknote">Tiền mặt (banknote)</option>
+              <option value="briefcase">Công việc (briefcase)</option>
+              <option value="trending-up">Đầu tư (trending-up)</option>
+              <option value="tag">Khác (tag)</option>
+            </select>
           </div>
-          <form id="catForm" class="bg-slate-50 rounded-xl p-3 space-y-2.5 border border-slate-200">
-            <input type="hidden" id="catEditId" />
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="catNameInput" type="text" required placeholder="Tên danh mục cha (VD: Ăn uống...)" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
-              <select id="catIconSelect" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg">
-                <option value="utensils">Ăn uống (utensils)</option>
-                <option value="coffee">Cà phê (coffee)</option>
-                <option value="car">Đi lại (car)</option>
-                <option value="shopping-bag">Mua sắm (shopping-bag)</option>
-                <option value="zap">Hóa đơn (zap)</option>
-                <option value="home">Nhà cửa (home)</option>
-                <option value="gamepad-2">Giải trí (gamepad-2)</option>
-                <option value="heart-pulse">Sức khỏe (heart-pulse)</option>
-                <option value="book-open">Học tập (book-open)</option>
-                <option value="baby">Con cái (baby)</option>
-                <option value="gift">Quà tặng (gift)</option>
-                <option value="banknote">Tiền mặt (banknote)</option>
-                <option value="briefcase">Công việc (briefcase)</option>
-                <option value="trending-up">Đầu tư (trending-up)</option>
-                <option value="tag">Khác (tag)</option>
-              </select>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="catColorPicker" class="flex items-center gap-1.5"></div>
+            <div class="flex gap-1.5">
+              <button type="button" id="catCancelEditBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Hủy</button>
+              <button type="submit" id="catSubmitBtn" class="px-3.5 py-1.5 rounded-lg bg-misa-500 text-white text-xs font-bold">Thêm danh mục</button>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div id="catColorPicker" class="flex items-center gap-1.5"></div>
-              <div class="flex gap-1.5">
-                <button type="button" id="catCancelEditBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Hủy</button>
-                <button type="submit" id="catSubmitBtn" class="px-3.5 py-1.5 rounded-lg bg-misa-500 text-white text-xs font-bold">Thêm danh mục</button>
-              </div>
-            </div>
-          </form>
-          <p class="text-[11px] text-slate-500 px-0.5">Nhấn vào một <strong>danh mục cha</strong> bên dưới để quản lý <strong>danh mục con</strong>.</p>
-          <div id="catsListContainer" class="divide-y divide-slate-100"></div>
-        </div>
-
-        <!-- Level 2: Danh mục con của cha đang chọn -->
-        <div id="catChildView" class="hidden space-y-3">
-          <div id="subCatParentBanner" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200"></div>
-          <form id="subCatForm" class="bg-slate-50 rounded-xl p-3 space-y-2.5 border border-slate-200">
-            <input type="hidden" id="subCatOldName" />
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input id="subCatNameInput" type="text" required placeholder="Tên danh mục con (VD: Cafe, Ăn sáng...)" class="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
-              <div class="flex gap-1.5 shrink-0">
-                <button type="button" id="subCatCancelEditBtn" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Hủy</button>
-                <button type="submit" id="subCatSubmitBtn" class="px-3.5 py-1.5 rounded-lg bg-misa-500 text-white text-xs font-bold">Thêm danh mục con</button>
-              </div>
-            </div>
-          </form>
-          <div id="subCatsListContainer" class="divide-y divide-slate-100"></div>
-        </div>
+          </div>
+        </form>
+        <div id="catsListContainer" class="divide-y divide-slate-100"></div>
       </div>
     </div>
   </div>
@@ -2198,39 +2196,33 @@
         inc_duoc_cho_tang: ["Tip", "Anh Quân"]
       };
 
-      function ensureSubCategoriesInitialized() {
-        if (state.subCategories && typeof state.subCategories === 'object' && state._subCatsSeeded) return;
-        const map = (state.subCategories && typeof state.subCategories === 'object') ? state.subCategories : {};
-        Object.keys(DEFAULT_SUBCATEGORIES).forEach(k => {
-          const s = new Set(Array.isArray(map[k]) ? map[k] : []);
-          DEFAULT_SUBCATEGORIES[k].forEach(name => s.add(name));
-          map[k] = Array.from(s);
-        });
+      function getSubCategories(catId) {
         const txs = state.transactions || [];
-        for (let i = 0; i < txs.length; i++) {
-          const t = txs[i];
-          const tCat = LEGACY_CAT_MAP[t.categoryId] || t.categoryId;
-          let sc = '';
-          if (t.subCategory && String(t.subCategory).trim()) {
-            sc = String(t.subCategory).trim();
-          } else if (t.note && t.note[0] === '[') {
-            const m = String(t.note).match(/^\[([^\]]+)\]/);
-            if (m && m[1].trim()) sc = m[1].trim();
-          }
-          if (sc) {
-            if (!Array.isArray(map[tCat])) map[tCat] = [];
-            if (!map[tCat].includes(sc)) map[tCat].push(sc);
+        const key = String(txs.length) + ':' + (txs[0] ? txs[0].id : '');
+        if (!subCatCache || subCatCacheKey !== key) {
+          subCatCache = {};
+          subCatCacheKey = key;
+          Object.keys(DEFAULT_SUBCATEGORIES).forEach(k => {
+            subCatCache[k] = new Set(DEFAULT_SUBCATEGORIES[k]);
+          });
+          for (let i = 0; i < txs.length; i++) {
+            const t = txs[i];
+            const tCat = LEGACY_CAT_MAP[t.categoryId] || t.categoryId;
+            let sc = '';
+            if (t.subCategory && String(t.subCategory).trim()) {
+              sc = String(t.subCategory).trim();
+            } else if (t.note && t.note[0] === '[') {
+              const m = String(t.note).match(/^\[([^\]]+)\]/);
+              if (m && m[1].trim()) sc = m[1].trim();
+            }
+            if (sc) {
+              if (!subCatCache[tCat]) subCatCache[tCat] = new Set();
+              subCatCache[tCat].add(sc);
+            }
           }
         }
-        state.subCategories = map;
-        state._subCatsSeeded = true;
-      }
-
-      function getSubCategories(catId) {
-        ensureSubCategoriesInitialized();
         const resolved = LEGACY_CAT_MAP[catId] || catId;
-        const list = state.subCategories[resolved];
-        return Array.isArray(list) ? list.slice() : [];
+        return subCatCache[resolved] ? Array.from(subCatCache[resolved]) : [];
       }
 
       function splitSubAndNote(tx) {
@@ -2525,126 +2517,244 @@
         return resolveCatId('exp_linh_tinh', 'expense');
       }
 
-      // Split raw OCR text from a full notification-center screenshot into individual bank notifications
-      function splitNotificationsFromOcr(rawText) {
-        const cleaned = rawText
-          .replace(/\r/g, '\n')
-          .replace(/[—–−]/g, '-')
-          .replace(/\bVN[DĐ]\b/gi, 'VND')
-          .replace(/\bT[K]\s+/g, 'TK ')
-          .replace(/\bS[DĐ]\s+/g, 'SD ');
-
-        const lines = cleaned.split(/\n+/).map(l => l.trim()).filter(Boolean);
-        const bankHeaderRe = /(vietcombank|vcb|techcombank|tcb|mb\s*bank|mbbank|acb|bidv|vietinbank|tpbank|vpbank|momo|zalopay|shinhan|sacombank|agribank|vib|hdbank|msb|ocb)/i;
-        const amountRe = /([+-]?\s*\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:vnd|đ|d\b|đồng)?/i;
-        const cardHeaderDateTimeRe = /^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\s*[•·|.,\-\s]+\s*\d{1,2}[:;.]\d{2}/;
-        const thoiGianStartRe = /^(?:th[o0òóỏõọồốổỗộờớởỡợ]i\s*gian|time)\s*[:;.]/i;
-        const noiseLineRe = /^(?:thông báo|thong bao|biến động số dư|bien dong so du|tin cá nhân|tin ca nhan|tin ưu đãi|tin uu dai|tìm kiếm|tim kiem|\d{1,2}:\d{2}\s*\d{0,3}%?)$/i;
-
-        // Group consecutive lines belonging to the same notification card (supports VietinBank iPay & all VN banks)
-        const blocks = [];
-        let cur = '';
-        for (const line of lines) {
-          if (noiseLineRe.test(line)) continue;
-          const isNewCardHeader = cardHeaderDateTimeRe.test(line) && cur.length > 12;
-          const isNewThoiGian = thoiGianStartRe.test(line) && /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(cur);
-          const isNewBank = bankHeaderRe.test(line) && /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(cur) && !/nội dung|noi dung|momo cashin/i.test(line);
-          const isStandaloneTx = /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(line) && /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(cur);
-          if (isNewCardHeader || isNewThoiGian || isNewBank || isStandaloneTx) {
-            blocks.push(cur.trim());
-            cur = line;
-          } else {
-            cur = cur ? (cur + ' ' + line) : line;
+      // AI Vision Image Reader (Gemini API — replaces OCR completely)
+      const AI_CFG_KEY = 'so_thu_chi_ai_cfg_v1';
+      const DEFAULT_AI_MODEL = 'gemini-3.5-flash-lite';
+      let aiCfg = (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(AI_CFG_KEY) || '{}');
+          let model = saved.model || DEFAULT_AI_MODEL;
+          // Tự động nâng cấp từ model cũ bị ngừng hỗ trợ cho người dùng mới
+          if (model === 'gemini-2.5-flash' || model === 'gemini-2.0-flash') {
+            model = DEFAULT_AI_MODEL;
           }
+          return { apiKey: saved.apiKey || '', model };
+        } catch (e) {
+          return { apiKey: '', model: DEFAULT_AI_MODEL };
         }
-        if (cur.trim()) blocks.push(cur.trim());
+      })();
 
-        const results = [];
-        let skippedIncome = 0;
-        for (const blk of blocks) {
-          if (!amountRe.test(blk)) continue;
-          const p = parseBankNotification(blk);
-          if (p && p.amount >= 1000) {
-            results.push(p);
-          }
-        }
-        return { items: results, skippedIncome };
+      function saveAiCfg() {
+        try { localStorage.setItem(AI_CFG_KEY, JSON.stringify(aiCfg)); } catch (e) {}
+        refreshAiCfgUI();
       }
 
-      async function handleOcrFiles(fileList) {
+      function refreshAiCfgUI() {
+        const keyInput = document.getElementById('aiApiKeyInput');
+        const modelSel = document.getElementById('aiModelSelect');
+        const badge = document.getElementById('aiKeyStatusBadge');
+        if (keyInput && !keyInput.value && aiCfg.apiKey) keyInput.value = aiCfg.apiKey;
+        if (modelSel && aiCfg.model) modelSel.value = aiCfg.model;
+        const sTxt = document.getElementById('settingsAiStatusText');
+        if (badge) {
+          if (aiCfg.apiKey && aiCfg.apiKey.trim()) {
+            badge.textContent = `AI sẵn sàng • ${aiCfg.model || DEFAULT_AI_MODEL}`;
+            badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:opacity-85 transition cursor-pointer';
+          } else {
+            badge.textContent = 'Chưa nhập API Key (Chạm để cài đặt)';
+            badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:opacity-85 transition cursor-pointer';
+          }
+        }
+        if (sTxt) {
+          sTxt.textContent = (aiCfg.apiKey && aiCfg.apiKey.trim()) ? 'Đã lưu Key' : 'Chưa có Key';
+          sTxt.className = 'text-[10px] font-bold ' + ((aiCfg.apiKey && aiCfg.apiKey.trim()) ? 'text-emerald-600' : 'text-amber-700');
+        }
+      }
+
+      function fileToOptimizedBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Không đọc được file ảnh.'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => {
+              const raw = String(reader.result || '');
+              const idx = raw.indexOf(',');
+              resolve({ mimeType: file.type || 'image/jpeg', data: idx >= 0 ? raw.slice(idx + 1) : raw });
+            };
+            img.onload = () => {
+              const maxW = 1600;
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxW) {
+                h = Math.round((h * maxW) / w);
+                w = maxW;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+              resolve({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1] });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function buildAiExtractionPrompt() {
+        const expCats = getSortedCategories('expense').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id) }));
+        const incCats = getSortedCategories('income').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id) }));
+        const wallets = (state.wallets || []).filter(w => w.active !== false).map(w => ({ id: w.id, name: w.name }));
+        const contacts = (state.contacts || []).filter(c => c.active !== false).map(c => ({ id: c.id, name: c.name }));
+        return `Bạn là trợ lý kế toán cá nhân. Hãy đọc TẤT CẢ các giao dịch biến động số dư (bao gồm cả THU "+" và CHI "-") có trong ảnh chụp màn hình ngân hàng / ví điện tử Việt Nam.
+
+Quy tắc bắt buộc:
+1. Bỏ qua thanh trạng thái điện thoại (giờ đầu trang, pin, WiFi), tab ("Thông báo", "Biến động số dư", "Tin cá nhân"...), và thẻ bị cắt mất số tiền.
+2. Lấy đúng NGÀY (YYYY-MM-DD) và GIỜ (HH:mm) giao dịch thực tế. Nếu thẻ có dòng "Thời gian: dd/mm/yyyy HH:mm" thì ưu tiên giờ ở dòng "Thời gian:" (không lấy đồng hồ điện thoại ở đỉnh màn hình).
+3. "amount" là số nguyên dương (VNĐ). "type" là "income" nếu cộng tiền (+), "expense" nếu trừ tiền (-), "transfer" nếu rõ ràng chuyển nội bộ giữa 2 ví của chính mình.
+4. Chọn đúng "categoryId", "subCategory" (nếu khớp), "walletId", và "contactId" (nếu tên đối tượng khớp) từ danh sách bên dưới. Không chắc danh mục con/đối tượng thì để "".
+5. "content" là nội dung chuyển khoản gốc trên ảnh (chỉ để tham khảo). "raw" là tóm tắt 1 dòng ngắn của thông báo gốc.
+6. Chỉ trả về JSON hợp lệ theo dạng: { "transactions": [ { "bank": "", "type": "expense", "amount": 0, "date": "YYYY-MM-DD", "time": "HH:mm", "categoryId": "", "subCategory": "", "contactId": "", "walletId": "", "content": "", "raw": "" } ] }
+
+Danh mục CHI (expense): ${JSON.stringify(expCats)}
+Danh mục THU (income): ${JSON.stringify(incCats)}
+Ví: ${JSON.stringify(wallets)}
+Đối tượng: ${JSON.stringify(contacts)}
+Ngày hôm nay: ${getTodayIsoDate()}`;
+      }
+
+      async function extractTransactionsWithAi(file) {
+        const imgPayload = await fileToOptimizedBase64(file);
+        const model = aiCfg.model || DEFAULT_AI_MODEL;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiCfg.apiKey.trim())}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: buildAiExtractionPrompt() },
+                { inlineData: imgPayload }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+          throw new Error(msg);
+        }
+        const text = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || [])
+          .map(p => p.text || '').join('').trim();
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : text);
+        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.transactions) ? parsed.transactions : []);
+        const fallbackWallet = (state.wallets || []).find(w => w.kind === 'bank') || state.wallets[0];
+
+        return arr.map(item => {
+          const type = item.type === 'income' ? 'income' : (item.type === 'transfer' ? 'transfer' : 'expense');
+          const amount = Math.round(Math.abs(Number(String(item.amount || 0).replace(/[.,\s]/g, '')))) || 0;
+          if (amount <= 0) return null;
+          const date = /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || '')) ? item.date : parseTransactionDate(String(item.date || item.raw || ''));
+          const time = /^\d{2}:\d{2}$/.test(String(item.time || '')) ? item.time : parseTransactionTime(String(item.time || item.raw || ''));
+          const bank = String(item.bank || 'Ngân hàng').trim();
+          const categoryId = type === 'transfer'
+            ? 'transfer'
+            : (state.categories.some(c => c.id === item.categoryId && c.type === type) ? item.categoryId : guessCategory(String(item.content || '') + ' ' + String(item.raw || ''), type));
+          const validSubs = type === 'transfer' ? [] : getSubCategories(categoryId);
+          const subCategory = (item.subCategory && validSubs.includes(item.subCategory)) ? item.subCategory : '';
+          const contactId = (item.contactId && (state.contacts || []).some(c => c.id === item.contactId && c.active !== false)) ? item.contactId : '';
+          const bankWallet = state.wallets.find(w => w.active !== false && w.name.toLowerCase().includes(bank.toLowerCase()));
+          const walletId = (item.walletId && state.wallets.some(w => w.id === item.walletId))
+            ? item.walletId
+            : (bankWallet ? bankWallet.id : (fallbackWallet ? fallbackWallet.id : ''));
+          const otherWallet = state.wallets.find(w => w.id !== walletId) || fallbackWallet;
+          const content = String(item.content || '').trim() || `Biến động ${bank}`;
+          const raw = String(item.raw || `${bank} ${date} ${time} ${type === 'income' ? '+' : '-'}${amount} VND ${content}`).trim();
+          return {
+            id: genId('n'),
+            status: 'pending',
+            bank,
+            raw,
+            type,
+            amount,
+            categoryId,
+            subCategory,
+            contactId,
+            walletId,
+            toWalletId: otherWallet ? otherWallet.id : walletId,
+            date,
+            time,
+            note: '',
+            content
+          };
+        }).filter(Boolean);
+      }
+
+      async function handleAiImageFiles(fileList) {
         const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
         if (files.length === 0) return;
 
-        const previewRow = document.getElementById('ocrPreviewRow');
-        const progWrap = document.getElementById('ocrProgressWrap');
-        const progLabel = document.getElementById('ocrProgressLabel');
-        const progPct = document.getElementById('ocrProgressPct');
-        const progBar = document.getElementById('ocrProgressBar');
-        const lang = document.getElementById('ocrLangSelect').value || 'vie+eng';
+        const keyInput = document.getElementById('aiApiKeyInput');
+        if (keyInput && keyInput.value.trim()) {
+          aiCfg.apiKey = keyInput.value.trim();
+          aiCfg.model = document.getElementById('aiModelSelect').value || DEFAULT_AI_MODEL;
+          saveAiCfg();
+        }
+        if (!aiCfg.apiKey || !aiCfg.apiKey.trim()) {
+          showToast('Vui lòng dán Gemini API Key trước khi đọc ảnh!');
+          if (keyInput) keyInput.focus();
+          return;
+        }
+
+        const previewRow = document.getElementById('aiPreviewRow');
+        const progWrap = document.getElementById('aiProgressWrap');
+        const progLabel = document.getElementById('aiProgressLabel');
+        const progPct = document.getElementById('aiProgressPct');
+        const progBar = document.getElementById('aiProgressBar');
 
         previewRow.classList.remove('hidden');
         previewRow.innerHTML = files.map(f => {
           const u = URL.createObjectURL(f);
-          return `<div class="relative w-16 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0"><img src="${u}" alt="Ảnh thông báo" class="w-full h-full object-cover" /></div>`;
+          return `<div class="relative w-16 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0"><img src="${u}" alt="Ảnh giao dịch" class="w-full h-full object-cover" /></div>`;
         }).join('');
-
-        if (!window.Tesseract) {
-          showToast('Thư viện OCR chưa tải xong. Kiểm tra mạng và thử lại.');
-          return;
-        }
 
         progWrap.classList.remove('hidden');
         progBar.style.width = '5%';
         progPct.textContent = '5%';
-        progLabel.textContent = `Đang chuẩn bị quét ${files.length} ảnh...`;
+        progLabel.textContent = `Đang gửi ${files.length} ảnh cho AI đọc...`;
 
-        let allRawText = '';
         let totalFound = 0;
-        let totalSkippedIncome = 0;
+        let failedCount = 0;
+        let lastErr = '';
 
-        try {
-          for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            const res = await window.Tesseract.recognize(file, lang, {
-              logger: m => {
-                if (m.status === 'recognizing text') {
-                  const pct = Math.round(((i + (m.progress || 0)) / files.length) * 100);
-                  progBar.style.width = pct + '%';
-                  progPct.textContent = pct + '%';
-                  progLabel.textContent = `Đang đọc ảnh ${i + 1}/${files.length}...`;
-                } else if (m.status === 'loading language traineddata') {
-                  progLabel.textContent = `Đang tải gói ngôn ngữ OCR (${lang})...`;
-                }
-              }
+        for (let i = 0; i < files.length; i++) {
+          const pct = Math.round((i / files.length) * 100);
+          progBar.style.width = Math.max(8, pct) + '%';
+          progPct.textContent = Math.max(8, pct) + '%';
+          progLabel.textContent = `AI đang phân tích ảnh ${i + 1}/${files.length}...`;
+          try {
+            const items = await extractTransactionsWithAi(files[i]);
+            items.forEach(item => {
+              state.notifQueue.unshift(item);
+              totalFound++;
             });
-            const text = (res && res.data && res.data.text) ? res.data.text.trim() : '';
-            if (text) {
-              allRawText += (allRawText ? '\n\n' : '') + text;
-              const parsed = splitNotificationsFromOcr(text);
-              totalSkippedIncome += parsed.skippedIncome;
-              parsed.items.forEach(item => {
-                state.notifQueue.unshift(item);
-                totalFound++;
-              });
-            }
+          } catch (err) {
+            failedCount++;
+            lastErr = err && err.message ? err.message : 'Lỗi kết nối AI';
           }
+        }
 
-          // Paste box removed in V7; OCR pushes directly to approval queue.
-          progBar.style.width = '100%';
-          progPct.textContent = '100%';
+        progBar.style.width = '100%';
+        progPct.textContent = '100%';
+        if (failedCount === files.length && lastErr) {
+          progLabel.textContent = `Không đọc được ảnh: ${lastErr}`;
+          showToast('Lỗi AI: ' + lastErr);
+        } else {
           progLabel.textContent = totalFound > 0
-            ? `Hoàn tất! Đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt.`
-            : `Đã đọc xong ảnh nhưng không thấy giao dịch mới.`;
-
-          saveState();
+            ? `Hoàn tất! AI đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt${failedCount > 0 ? ` (${failedCount} ảnh lỗi)` : ''}.`
+            : `AI đã đọc xong nhưng không thấy giao dịch hợp lệ trong ảnh.`;
+          saveStateLocalOnly();
           currentQueueTab = 'pending';
           renderAll();
-          showToast(totalFound > 0
-            ? `Quét thành công ${totalFound} khoản CHI${skipNote}!`
-            : `Không tìm thấy khoản CHI${skipNote}.`);
-        } catch (err) {
-          progLabel.textContent = 'Không quét được ảnh. Hãy thử ảnh rõ nét hơn hoặc kiểm tra kết nối mạng.';
-          showToast('Lỗi OCR khi đọc ảnh.');
+          showToast(totalFound > 0 ? `AI đã đọc được ${totalFound} giao dịch!` : 'Không tìm thấy giao dịch mới trong ảnh.');
         }
       }
 
@@ -4251,22 +4361,40 @@
       }
 
 
-      const ocrInput = document.getElementById('ocrFileInput');
-      ocrInput.addEventListener('change', e => {
-        handleOcrFiles(e.target.files);
+      refreshAiCfgUI();
+      document.getElementById('aiSaveCfgBtn').addEventListener('click', () => {
+        aiCfg.apiKey = document.getElementById('aiApiKeyInput').value.trim();
+        aiCfg.model = document.getElementById('aiModelSelect').value || DEFAULT_AI_MODEL;
+        saveAiCfg();
+        showToast(aiCfg.apiKey ? 'Đã lưu cấu hình AI trên thiết bị này!' : 'Đã xóa API Key.');
+      });
+      document.getElementById('aiModelSelect').addEventListener('change', () => {
+        aiCfg.model = document.getElementById('aiModelSelect').value || DEFAULT_AI_MODEL;
+        saveAiCfg();
+      });
+      document.getElementById('aiToggleKeyBtn').addEventListener('click', () => {
+        const inp = document.getElementById('aiApiKeyInput');
+        const btn = document.getElementById('aiToggleKeyBtn');
+        const isPwd = inp.type === 'password';
+        inp.type = isPwd ? 'text' : 'password';
+        btn.textContent = isPwd ? 'Ẩn' : 'Hiện';
+      });
+      const aiInput = document.getElementById('aiFileInput');
+      aiInput.addEventListener('change', e => {
+        handleAiImageFiles(e.target.files);
         e.target.value = '';
       });
-      const dropZone = document.getElementById('ocrDropZone');
-      ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => {
+      const aiDropZone = document.getElementById('aiDropZone');
+      ['dragenter', 'dragover'].forEach(ev => aiDropZone.addEventListener(ev, e => {
         e.preventDefault();
-        dropZone.classList.add('border-misa-600', 'bg-blue-100/60');
+        aiDropZone.classList.add('border-misa-600', 'bg-blue-100/60');
       }));
-      ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, e => {
+      ['dragleave', 'drop'].forEach(ev => aiDropZone.addEventListener(ev, e => {
         e.preventDefault();
-        dropZone.classList.remove('border-misa-600', 'bg-blue-100/60');
+        aiDropZone.classList.remove('border-misa-600', 'bg-blue-100/60');
       }));
-      dropZone.addEventListener('drop', e => {
-        if (e.dataTransfer && e.dataTransfer.files) handleOcrFiles(e.dataTransfer.files);
+      aiDropZone.addEventListener('drop', e => {
+        if (e.dataTransfer && e.dataTransfer.files) handleAiImageFiles(e.dataTransfer.files);
       });
 
       // V5 Amount readable preview + quick chips + templates
@@ -4426,6 +4554,13 @@
       document.getElementById('openSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('hidden'));
       document.getElementById('moreSettingsBtn').addEventListener('click', () => { document.getElementById('moreMenuSheet').classList.add('hidden'); document.getElementById('settingsModal').classList.remove('hidden'); });
       document.getElementById('settingsModalClose').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
+      document.getElementById('settingsModalCloseBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
+      document.getElementById('settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') e.currentTarget.classList.add('hidden'); });
+      document.getElementById('aiKeyStatusBadge').addEventListener('click', () => {
+        refreshAiCfgUI();
+        document.getElementById('settingsModal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      });
 
       document.getElementById('backupJsonBtn').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -4496,57 +4631,7 @@
         ).join('');
       }
 
-      let currentSubParentId = null;
-
       function renderCatsModal() {
-        ensureSubCategoriesInitialized();
-        const isChild = !!currentSubParentId;
-        document.getElementById('catParentView').classList.toggle('hidden', isChild);
-        document.getElementById('catChildView').classList.toggle('hidden', !isChild);
-        document.getElementById('subCatBackBtn').classList.toggle('hidden', !isChild);
-
-        if (isChild) {
-          const parent = state.categories.find(c => c.id === currentSubParentId);
-          if (!parent) { currentSubParentId = null; renderCatsModal(); return; }
-          document.getElementById('catsModalTitle').textContent = `Danh mục con: ${parent.name}`;
-          document.getElementById('subCatParentBanner').innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${parent.color}18;color:${parent.color}">
-                <i data-lucide="${parent.icon}" class="w-4 h-4"></i>
-              </div>
-              <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(parent.name)}</p>
-                <p class="text-[11px] text-slate-500">${parent.type === 'income' ? 'Danh mục THU' : 'Danh mục CHI'} • ${getSubCategories(parent.id).length} danh mục con</p>
-              </div>
-            </div>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 shrink-0">Cha</span>`;
-
-          const subs = getSubCategories(parent.id);
-          const countMap = {};
-          (state.transactions || []).forEach(t => {
-            const tCat = LEGACY_CAT_MAP[t.categoryId] || t.categoryId;
-            if (tCat !== parent.id) return;
-            const { subCategory } = splitSubAndNote(t);
-            if (subCategory) countMap[subCategory] = (countMap[subCategory] || 0) + 1;
-          });
-          document.getElementById('subCatsListContainer').innerHTML = subs.length === 0
-            ? `<p class="text-xs text-slate-400 text-center py-6">Chưa có danh mục con nào cho "${escapeHtml(parent.name)}". Thêm ở ô phía trên.</p>`
-            : subs.map(sc => `
-              <div class="py-2.5 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(sc)}</p>
-                  <p class="text-[11px] text-slate-400">${countMap[sc] || 0} giao dịch</p>
-                </div>
-                <div class="flex gap-1.5 shrink-0">
-                  <button type="button" data-edit-subcat="${escapeHtml(sc)}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg">Sửa</button>
-                  <button type="button" data-del-subcat="${escapeHtml(sc)}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Xóa</button>
-                </div>
-              </div>`).join('');
-          if (window.lucide) lucide.createIcons();
-          return;
-        }
-
-        document.getElementById('catsModalTitle').textContent = 'Quản lý danh mục thu / chi';
         document.querySelectorAll('.cattab-btn').forEach(btn => {
           const active = btn.dataset.cattab === currentCatTab;
           btn.classList.toggle('bg-misa-500', active); btn.classList.toggle('text-white', active);
@@ -4554,43 +4639,27 @@
         });
         renderCatColorPicker();
         const items = state.categories.filter(c => c.type === currentCatTab);
-        document.getElementById('catsListContainer').innerHTML = items.map(c => {
-          const subCount = getSubCategories(c.id).length;
-          return `
-          <div data-open-subcat="${c.id}" class="py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 rounded-xl px-2 -mx-2 cursor-pointer transition">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        document.getElementById('catsListContainer').innerHTML = items.map(c => `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${c.color}18;color:${c.color}">
                 <i data-lucide="${c.icon}" class="w-4 h-4"></i>
               </div>
-              <div class="min-w-0">
-                <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</p>
-                <p class="text-[11px] text-slate-400">${subCount} danh mục con</p>
-              </div>
+              <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</span>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-open-subcat="${c.id}" class="text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 px-2 py-1 rounded-lg">Con ›</button>
-              <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2 py-1 rounded-lg">Sửa</button>
-              <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">Xóa</button>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg">Sửa</button>
+              <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Xóa</button>
             </div>
-          </div>`;
-        }).join('');
+          </div>`).join('');
         if (window.lucide) lucide.createIcons();
       }
 
-      function resetSubCatForm() {
-        document.getElementById('subCatOldName').value = '';
-        document.getElementById('subCatForm').reset();
-        document.getElementById('subCatSubmitBtn').textContent = 'Thêm danh mục con';
-        document.getElementById('subCatCancelEditBtn').classList.add('hidden');
-      }
-
       function openCatsModal() {
-        currentSubParentId = null;
         document.getElementById('catEditId').value = '';
         document.getElementById('catForm').reset();
         document.getElementById('catSubmitBtn').textContent = 'Thêm danh mục';
         document.getElementById('catCancelEditBtn').classList.add('hidden');
-        resetSubCatForm();
         document.getElementById('catsModal').classList.remove('hidden');
         renderCatsModal();
       }
@@ -4598,7 +4667,6 @@
       document.getElementById('openCatsModalBtn').addEventListener('click', () => { document.getElementById('settingsModal').classList.add('hidden'); openCatsModal(); });
       document.getElementById('txManageCatsBtn').addEventListener('click', openCatsModal);
       document.getElementById('catsModalClose').addEventListener('click', () => { document.getElementById('catsModal').classList.add('hidden'); updateTxModalTypeUI(); renderAll(); });
-      document.getElementById('subCatBackBtn').addEventListener('click', () => { currentSubParentId = null; resetSubCatForm(); renderCatsModal(); });
       document.querySelectorAll('.cattab-btn').forEach(btn => btn.addEventListener('click', () => { currentCatTab = btn.dataset.cattab; renderCatsModal(); }));
       document.getElementById('catColorPicker').addEventListener('click', e => {
         const b = e.target.closest('[data-pick-color]');
@@ -4617,13 +4685,10 @@
         if (editId) {
           const c = state.categories.find(x => x.id === editId);
           if (c) Object.assign(c, { name, icon, color: selectedCatColor });
-          showToast('Đã cập nhật danh mục cha!');
+          showToast('Đã cập nhật danh mục!');
         } else {
-          const newId = genId('cat');
-          state.categories.push({ id: newId, name, type: currentCatTab, icon, color: selectedCatColor });
-          ensureSubCategoriesInitialized();
-          state.subCategories[newId] = [];
-          showToast('Đã thêm danh mục cha mới!');
+          state.categories.push({ id: genId('cat'), name, type: currentCatTab, icon, color: selectedCatColor });
+          showToast('Đã thêm danh mục mới!');
         }
         document.getElementById('catEditId').value = ''; document.getElementById('catForm').reset();
         document.getElementById('catSubmitBtn').textContent = 'Thêm danh mục'; document.getElementById('catCancelEditBtn').classList.add('hidden');
@@ -4632,7 +4697,6 @@
       document.getElementById('catsListContainer').addEventListener('click', e => {
         const ed = e.target.closest('[data-edit-cat]');
         if (ed) {
-          e.stopPropagation();
           const c = state.categories.find(x => x.id === ed.dataset.editCat);
           if (!c) return;
           document.getElementById('catEditId').value = c.id;
@@ -4646,76 +4710,11 @@
         }
         const dl = e.target.closest('[data-del-cat]');
         if (dl) {
-          e.stopPropagation();
           const id = dl.dataset.delCat;
           const sameType = state.categories.filter(x => x.type === currentCatTab);
           if (sameType.length <= 1) { showToast('Cần giữ ít nhất 1 danh mục.'); return; }
           state.categories = state.categories.filter(x => x.id !== id);
-          if (state.subCategories) delete state.subCategories[id];
-          saveState(); renderCatsModal(); updateTxModalTypeUI(); renderAll(); showToast('Đã xóa danh mục cha.');
-          return;
-        }
-        const openSub = e.target.closest('[data-open-subcat]');
-        if (openSub) {
-          currentSubParentId = openSub.dataset.openSubcat;
-          resetSubCatForm();
-          renderCatsModal();
-        }
-      });
-
-      document.getElementById('subCatCancelEditBtn').addEventListener('click', resetSubCatForm);
-      document.getElementById('subCatForm').addEventListener('submit', e => {
-        e.preventDefault();
-        if (!currentSubParentId) return;
-        ensureSubCategoriesInitialized();
-        const oldName = document.getElementById('subCatOldName').value.trim();
-        const newName = document.getElementById('subCatNameInput').value.trim();
-        if (!newName) return;
-        if (!Array.isArray(state.subCategories[currentSubParentId])) state.subCategories[currentSubParentId] = [];
-        const arr = state.subCategories[currentSubParentId];
-
-        if (oldName) {
-          const idx = arr.indexOf(oldName);
-          if (oldName !== newName && arr.includes(newName)) { showToast('Tên danh mục con này đã tồn tại.'); return; }
-          if (idx !== -1) arr[idx] = newName; else arr.push(newName);
-          let updated = 0;
-          (state.transactions || []).forEach(t => {
-            const tCat = LEGACY_CAT_MAP[t.categoryId] || t.categoryId;
-            if (tCat !== currentSubParentId) return;
-            if (t.subCategory === oldName) { t.subCategory = newName; updated++; }
-            else if (String(t.note || '').startsWith(`[${oldName}]`)) {
-              t.note = `[${newName}]` + String(t.note).slice(oldName.length + 2);
-              updated++;
-            }
-          });
-          showToast(updated > 0 ? `Đã đổi tên danh mục con & cập nhật ${updated} GD!` : 'Đã đổi tên danh mục con!');
-        } else {
-          if (arr.includes(newName)) { showToast('Danh mục con này đã tồn tại.'); return; }
-          arr.push(newName);
-          showToast('Đã thêm danh mục con!');
-        }
-        resetSubCatForm();
-        saveState(); renderCatsModal(); updateTxSubCategoryUI(''); renderAll();
-      });
-      document.getElementById('subCatsListContainer').addEventListener('click', e => {
-        if (!currentSubParentId) return;
-        const ed = e.target.closest('[data-edit-subcat]');
-        if (ed) {
-          const sc = ed.dataset.editSubcat;
-          document.getElementById('subCatOldName').value = sc;
-          document.getElementById('subCatNameInput').value = sc;
-          document.getElementById('subCatSubmitBtn').textContent = 'Lưu thay đổi';
-          document.getElementById('subCatCancelEditBtn').classList.remove('hidden');
-          document.getElementById('subCatNameInput').focus();
-          return;
-        }
-        const dl = e.target.closest('[data-del-subcat]');
-        if (dl) {
-          const sc = dl.dataset.delSubcat;
-          ensureSubCategoriesInitialized();
-          state.subCategories[currentSubParentId] = (state.subCategories[currentSubParentId] || []).filter(x => x !== sc);
-          saveState(); renderCatsModal(); updateTxSubCategoryUI(''); renderAll();
-          showToast(`Đã xóa danh mục con "${sc}".`);
+          saveState(); renderCatsModal(); updateTxModalTypeUI(); renderAll(); showToast('Đã xóa danh mục.');
         }
       });
 
