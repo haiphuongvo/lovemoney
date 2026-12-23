@@ -3458,7 +3458,7 @@
                   <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(d.note || 'Không có ghi chú')}</p>
                   ${(() => {
                     if (!d.dueDate || isSettled) return `<p class="text-[11px] text-slate-400 mt-0.5">Ngày: ${d.startDate}${d.dueDate ? ` • Hạn trả: ${d.dueDate}` : ''}</p>`;
-                    const today = new Date(`${currentYear}-${String(currentMonth).padStart(2,'0')}-17T00:00:00`);
+                    const today = new Date(getTodayIsoDate() + 'T00:00:00');
                     const due = new Date(d.dueDate + 'T00:00:00');
                     const diffDays = Math.round((due - today) / 86400000);
                     const badge = diffDays < 0
@@ -4276,20 +4276,27 @@
           currentDebtTab = currentDebtTypeModal;
           saveState(); document.getElementById('debtModal').classList.add('hidden'); renderAll(); return;
         }
-        state.debts.unshift({ id: genId('d'), type: currentDebtTypeModal, person, principal, paid: 0, startDate, dueDate, walletId, note });
+        const newDebtId = genId('d');
+        const matchedContact = findContactByPersonName(person);
+        state.debts.unshift({ id: newDebtId, type: currentDebtTypeModal, person, principal, paid: 0, startDate, dueDate, walletId, note });
         if (document.getElementById('debtAdjustWallet').checked) {
           const isLent = currentDebtTypeModal === 'lent';
+          const catId = resolveCatId(isLent ? 'exp_cho_vay' : 'inc_di_vay', isLent ? 'expense' : 'income');
           const tx = {
             id: genId('t'),
             type: isLent ? 'expense' : 'income',
             amount: principal,
-            categoryId: isLent ? 'debt_out' : 'debt_in',
+            categoryId: catId,
             walletId,
-            date: startDate,
-            note: `${isLent ? 'Cho vay' : 'Đi vay'}: ${person}`
+            date: startDate || getTodayIsoDate(),
+            note: `${isLent ? 'Cho vay' : 'Đi vay'}: ${person}`,
+            contactId: matchedContact ? matchedContact.id : '',
+            debtId: newDebtId,
+            debtSynced: true
           };
           state.transactions.unshift(tx);
           applyTxEffect(tx, 1);
+          pushActionToSheet({ action: 'add_tx', tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(walletId)?.name || '', source: 'Sổ nợ' } });
         }
         currentDebtTab = currentDebtTypeModal;
         saveState(); document.getElementById('debtModal').classList.add('hidden'); renderAll(); showToast('Đã lưu khoản nợ!');
@@ -4304,21 +4311,31 @@
         const amt = Number(document.getElementById('debtPayAmount').value) || 0;
         const walletId = document.getElementById('debtPayWallet').value;
         if (amt <= 0) return;
+        const rem = Math.max(0, d.principal - d.paid);
+        if (amt > rem && rem > 0) {
+          showToast(`Số tiền vượt quá phần còn lại (${fmtVND(rem)}). Vui lòng nhập tối đa ${fmtVND(rem)}.`);
+          return;
+        }
         d.paid = Math.min(d.principal, d.paid + amt);
         const isLent = d.type === 'lent';
+        const catId = resolveCatId(isLent ? 'inc_thu_no' : 'exp_tra_no', isLent ? 'income' : 'expense');
+        const matchedContact = findContactByPersonName(d.person);
         const tx = {
           id: genId('t'),
           type: isLent ? 'income' : 'expense',
           amount: amt,
-          categoryId: isLent ? 'debt_in' : 'debt_out',
+          categoryId: catId,
           walletId,
-          date: `${currentYear}-${String(currentMonth).padStart(2, '0')}-17`,
-          note: `${isLent ? 'Thu nợ' : 'Trả nợ'}: ${d.person}`
+          date: getTodayIsoDate(),
+          note: `${isLent ? 'Thu nợ' : 'Trả nợ'}: ${d.person}`,
+          contactId: matchedContact ? matchedContact.id : '',
+          debtId: d.id,
+          debtSynced: true
         };
         state.transactions.unshift(tx);
         applyTxEffect(tx, 1);
         pushActionToSheet({ action: 'add_tx', tx: { ...tx, categoryName: getCategory(tx.categoryId).name, walletName: getWallet(walletId)?.name || '', source: 'Sổ nợ' } });
-        saveState(); document.getElementById('debtPayModal').classList.add('hidden'); renderAll(); showToast('Đã cập nhật thanh toán nợ!');
+        saveState(); document.getElementById('debtPayModal').classList.add('hidden'); renderAll(); showToast(isLent ? 'Đã ghi nhận thu nợ!' : 'Đã ghi nhận trả nợ!');
       });
 
       // Asset modal
@@ -4449,14 +4466,26 @@
         }
         if (editId) {
           const old = state.transactions.find(t => t.id === editId);
-          if (old) { applyTxEffect(old, -1); Object.assign(old, { type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory, date, time, note, contactId }); applyTxEffect(old, 1); }
+          if (old) {
+            applyTxEffect(old, -1);
+            if (old.debtSynced) applyDebtEffectForTx(old, -1);
+            const prevDebtSynced = !!old.debtSynced;
+            Object.assign(old, { type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory, date, time, note, contactId });
+            applyTxEffect(old, 1);
+            if (prevDebtSynced || getCanonicalDebtCat(categoryId)) {
+              if (!prevDebtSynced) { old.debtId = ''; old.debtSynced = false; }
+              applyDebtEffectForTx(old, 1);
+            }
+          }
           showToast('Đã cập nhật giao dịch!');
           saveState(); document.getElementById('txModal').classList.add('hidden'); renderAll();
         } else {
           const candidate = { type: currentTxType, amount, walletId, toWalletId, categoryId, subCategory, date, time, note, contactId };
           const commitNewTx = () => {
             const tx = { id: genId('t'), ...candidate };
-            state.transactions.unshift(tx); applyTxEffect(tx, 1);
+            state.transactions.unshift(tx);
+            applyTxEffect(tx, 1);
+            applyDebtEffectForTx(tx, 1);
             if (document.getElementById('txSaveAsTemplate').checked && currentTxType !== 'transfer') {
               state.templates = state.templates || [];
               state.templates.unshift({ id: genId('tpl'), type: currentTxType, amount, categoryId, note: note || getCategory(categoryId).name });
@@ -4485,7 +4514,13 @@
         document.getElementById('confirmModal').classList.remove('hidden');
         confirmCallback = () => {
           const idx = state.transactions.findIndex(t => t.id === editId);
-          if (idx > -1) { applyTxEffect(state.transactions[idx], -1); state.transactions.splice(idx, 1); saveState(); document.getElementById('txModal').classList.add('hidden'); renderAll(); showToast('Đã xóa giao dịch.'); }
+          if (idx > -1) {
+            const targetTx = state.transactions[idx];
+            applyTxEffect(targetTx, -1);
+            if (targetTx.debtSynced) applyDebtEffectForTx(targetTx, -1);
+            state.transactions.splice(idx, 1);
+            saveState(); document.getElementById('txModal').classList.add('hidden'); renderAll(); showToast('Đã xóa giao dịch.');
+          }
         };
       });
 
@@ -5682,18 +5717,103 @@
         }
       });
 
+      function escapeRegExp(str) {
+        return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function findContactByPersonName(personName) {
+        const target = normalizeTextNoAccent(personName || '').trim();
+        if (!target) return null;
+        return (state.contacts || []).find(ct => normalizeTextNoAccent(ct.name || '').trim() === target) || null;
+      }
+
+      function getCanonicalDebtCat(catId) {
+        if (!catId) return '';
+        const mapped = LEGACY_CAT_MAP[catId] || catId;
+        if (['exp_cho_vay', 'inc_di_vay', 'inc_thu_no', 'exp_tra_no'].includes(mapped)) return mapped;
+        return '';
+      }
+
+      function applyDebtEffectForTx(tx, dir) {
+        if (!tx) return false;
+        const amt = Number(tx.amount) || 0;
+        if (amt <= 0) return false;
+        const cat = getCanonicalDebtCat(tx.categoryId);
+        if (!cat) return false;
+        // Khi hoàn tác (dir === -1), chỉ hoàn tác các giao dịch đã đồng bộ Sổ Nợ
+        if (dir === -1 && !tx.debtSynced) return false;
+
+        const isLentSide = (cat === 'exp_cho_vay' || cat === 'inc_thu_no');
+        const isPrincipal = (cat === 'exp_cho_vay' || cat === 'inc_di_vay');
+        const targetType = isLentSide ? 'lent' : 'borrowed';
+
+        let debt = tx.debtId ? (state.debts || []).find(d => d.id === tx.debtId) : null;
+        if (!debt && tx.contactId) {
+          const ct = getContact(tx.contactId);
+          const ctNorm = normalizeTextNoAccent(ct?.name || '').trim();
+          if (ctNorm) {
+            debt = (state.debts || []).find(d => d.type === targetType && normalizeTextNoAccent(d.person || '').trim() === ctNorm) || null;
+          }
+        }
+        if (!debt && dir === 1 && isPrincipal && tx.contactId) {
+          const ct = getContact(tx.contactId);
+          if (ct && ct.name) {
+            debt = {
+              id: genId('d'),
+              type: targetType,
+              person: ct.name,
+              principal: 0,
+              paid: 0,
+              startDate: tx.date || getTodayIsoDate(),
+              dueDate: '',
+              walletId: tx.walletId || '',
+              note: tx.note || ''
+            };
+            state.debts.unshift(debt);
+          }
+        }
+        if (!debt) return false;
+
+        if (isPrincipal) {
+          debt.principal = Math.max(0, (Number(debt.principal) || 0) + dir * amt);
+        } else {
+          debt.paid = Math.max(0, (Number(debt.paid) || 0) + dir * amt);
+        }
+        if (dir === 1) {
+          tx.debtId = debt.id;
+          tx.debtSynced = true;
+        }
+        return true;
+      }
+
       function getDebtRelatedTransactions(debt) {
         if (!debt) return [];
         const personNorm = normalizeTextNoAccent(debt.person || '').trim();
-        const loanCats = new Set(['exp_cho_vay', 'inc_thu_no', 'inc_di_vay', 'exp_tra_no']);
+        // Danh sách tên dài hơn có chứa personNorm để tránh khớp nhầm (VD: "Tiền Chung" không bắt nhầm "Tiền Chung 55")
+        const longerNames = (state.debts || [])
+          .map(d => normalizeTextNoAccent(d.person || '').trim())
+          .filter(n => n && n !== personNorm && n.length > personNorm.length && n.includes(personNorm));
+        const wordRe = personNorm ? new RegExp('(?:^|[^a-z0-9])' + escapeRegExp(personNorm) + '(?:$|[^a-z0-9])') : null;
+
         return (state.transactions || []).filter(tx => {
-          if (tx.debtId && tx.debtId === debt.id) return true;
-          const isLoanCat = loanCats.has(LEGACY_CAT_MAP[tx.categoryId] || tx.categoryId);
-          if (!isLoanCat) return false;
+          if (tx.debtId) return tx.debtId === debt.id;
+          const canonCat = getCanonicalDebtCat(tx.categoryId);
+          if (!canonCat) return false;
+          // Kiểm tra đúng chiều nợ (Cho vay/Thu nợ vs Đi vay/Trả nợ)
+          const txIsLent = (canonCat === 'exp_cho_vay' || canonCat === 'inc_thu_no');
+          if (debt.type === 'lent' && !txIsLent) return false;
+          if (debt.type === 'borrowed' && txIsLent) return false;
+
           const ct = getContact(tx.contactId);
-          if (ct && personNorm && normalizeTextNoAccent(ct.name).includes(personNorm)) return true;
-          if (personNorm && personNorm.length >= 2 && normalizeTextNoAccent(tx.note || '').includes(personNorm)) return true;
-          return false;
+          const ctNorm = ct ? normalizeTextNoAccent(ct.name || '').trim() : '';
+          if (ctNorm) {
+            return ctNorm === personNorm;
+          }
+          if (!wordRe) return false;
+          const noteNorm = normalizeTextNoAccent(tx.note || '');
+          if (!noteNorm) return false;
+          if (longerNames.some(ln => noteNorm.includes(ln))) return false;
+          return wordRe.test(noteNorm);
         }).sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')));
       }
 
