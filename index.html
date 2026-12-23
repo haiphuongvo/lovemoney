@@ -7,7 +7,6 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -435,47 +434,39 @@
 
         <!-- VIEW 3: NOTIFICATION SCANNER -->
         <section id="view-scanner" class="view-section hidden space-y-5 anim-fade">
-          <!-- Screenshot OCR Upload Card (Primary Flow) -->
+          <!-- AI Vision Image Scanner Card -->
           <div class="glass-card rounded-2xl p-5 space-y-4 border-t-4 border-t-misa-500">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <i data-lucide="image-plus" class="w-5 h-5 text-misa-600"></i>
-                  Quét ảnh chụp màn hình thông báo
+                  <i data-lucide="sparkles" class="w-5 h-5 text-misa-600"></i>
+                  Đọc ảnh giao dịch bằng AI (Gemini)
                 </h3>
-                <p class="text-xs text-slate-500 mt-0.5">Quét cả khoản <strong>THU &amp; CHI</strong> từ mọi ngân hàng/ví • Tự gợi ý danh mục cha, con, ngày &amp; giờ.</p>
+                <p class="text-xs text-slate-500 mt-0.5">AI tự đọc cả khoản THU & CHI từ ảnh chụp màn hình ngân hàng, tách đúng ngày giờ, gợi ý danh mục cha/con và đối tượng.</p>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="scannerEngineBadge" class="px-2.5 py-1.5 text-[11px] font-bold rounded-xl border transition bg-slate-100 text-slate-600 border-slate-200 hover:border-indigo-300">
-                  OCR cơ bản • Gắn Gemini Key
-                </button>
-                <select id="ocrLangSelect" class="px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none">
-                <option value="vie+eng">Tiếng Việt + Anh (chuẩn)</option>
-                <option value="eng">Nhanh (tin không dấu)</option>
-                </select>
-              </div>
+              <button type="button" id="aiKeyStatusBadge" title="Mở Cài đặt để nhập/đổi API Key" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:opacity-85 transition cursor-pointer">Chưa nhập API Key</button>
             </div>
 
-            <label id="ocrDropZone" for="ocrFileInput" class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-6 cursor-pointer transition text-center">
-              <input id="ocrFileInput" type="file" accept="image/*" multiple class="hidden" />
+            <label id="aiDropZone" for="aiFileInput" class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-6 cursor-pointer transition text-center">
+              <input id="aiFileInput" type="file" accept="image/*" multiple class="hidden" />
               <div class="w-12 h-12 rounded-2xl bg-misa-500 text-white flex items-center justify-center shadow-md shadow-blue-500/25">
                 <i data-lucide="camera" class="w-6 h-6"></i>
               </div>
-              <p class="text-sm font-bold text-slate-800">Chạm để chọn ảnh chụp thông báo</p>
-              <p class="text-xs text-slate-500">Hỗ trợ chọn nhiều ảnh cùng lúc (PNG, JPG, HEIC/WEBP) • Xử lý trực tiếp trên máy</p>
+              <p class="text-sm font-bold text-slate-800">Chạm hoặc kéo thả ảnh chụp thông báo ngân hàng</p>
+              <p class="text-xs text-slate-500">Hỗ trợ nhiều ảnh cùng lúc (PNG, JPG, WEBP) • Đọc trực tiếp bằng AI</p>
             </label>
 
             <!-- Preview thumbnails -->
-            <div id="ocrPreviewRow" class="hidden flex flex-wrap gap-2"></div>
+            <div id="aiPreviewRow" class="hidden flex flex-wrap gap-2"></div>
 
-            <!-- OCR Progress -->
-            <div id="ocrProgressWrap" class="hidden space-y-1.5 bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <!-- AI Progress -->
+            <div id="aiProgressWrap" class="hidden space-y-1.5 bg-slate-50 rounded-xl p-3 border border-slate-200">
               <div class="flex items-center justify-between text-xs">
-                <span id="ocrProgressLabel" class="font-semibold text-misa-700">Đang khởi tạo bộ nhận diện OCR...</span>
-                <span id="ocrProgressPct" class="font-bold text-slate-700">0%</span>
+                <span id="aiProgressLabel" class="font-semibold text-misa-700">Đang gửi ảnh cho AI phân tích...</span>
+                <span id="aiProgressPct" class="font-bold text-slate-700">0%</span>
               </div>
               <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div id="ocrProgressBar" class="h-full bg-misa-500 rounded-full transition-all" style="width:0%"></div>
+                <div id="aiProgressBar" class="h-full bg-misa-500 rounded-full transition-all" style="width:0%"></div>
               </div>
             </div>
           </div>
@@ -1250,14 +1241,38 @@
 
   <!-- MODAL: Settings / Backup JSON / Reset Data -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div class="bg-white w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
         <h3 class="text-base font-bold text-slate-900">Cài đặt & Quản lý dữ liệu</h3>
-        <button id="settingsModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" id="settingsModalClose" aria-label="Đóng cài đặt" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+          <span>Đóng</span>
         </button>
       </div>
-      <div class="p-5 space-y-4">
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <!-- Local AI Vision Config (moved from Scanner view) -->
+        <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-misa-700 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              Cấu hình AI đọc ảnh (Gemini)
+            </p>
+            <span id="settingsAiStatusText" class="text-[10px] font-semibold text-slate-500"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="aiApiKeyInput" type="password" autocomplete="off" placeholder="Dán Gemini API Key (chỉ lưu trên thiết bị này)..." class="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-misa-500/30" />
+            <button type="button" id="aiToggleKeyBtn" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0">Hiện</button>
+          </div>
+          <select id="aiModelSelect" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Khuyên dùng • Nhanh & mới nhất)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Chính xác cao)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Bản cũ)</option>
+          </select>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span class="leading-tight">Key chỉ lưu trên thiết bị này, không đồng bộ cloud.</span>
+            <button type="button" id="aiSaveCfgBtn" class="px-3 py-1.5 rounded-lg bg-misa-500 hover:bg-misa-600 text-white font-bold transition shrink-0">Lưu AI</button>
+          </div>
+        </div>
         <div class="space-y-2">
           <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Tùy chỉnh như MISA</p>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1286,34 +1301,6 @@
             <p class="text-[11px] text-slate-500">Dễ nhìn hơn khi ghi chép buổi tối</p>
           </div>
           <button id="settingsDarkToggle" class="px-3 py-1.5 rounded-lg bg-misa-500 text-white text-xs font-semibold">Bật / Tắt</button>
-        </div>
-
-        <div class="space-y-2.5 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-xs font-bold text-indigo-800 uppercase tracking-wide flex items-center gap-1.5">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-              Gemini Vision AI (Quét ảnh)
-            </p>
-            <span id="geminiStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-500">Chưa gắn Key</span>
-          </div>
-          <p class="text-[11px] text-slate-600">Đọc chính xác mọi ảnh ngân hàng (VietinBank, VCB, TCB, MB, MoMo...), bỏ qua đồng hồ điện thoại và tự gợi ý danh mục cha/con. Key chỉ lưu riêng trên máy này (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-700 font-semibold underline">lấy key miễn phí</a>).</p>
-          <div class="flex gap-1.5">
-            <input id="geminiApiKeyInput" type="password" placeholder="Dán Gemini API Key (AIza...)" class="flex-1 px-3 py-2 text-xs bg-white border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400/30" />
-            <button id="toggleGeminiKeyBtn" type="button" class="px-2.5 py-2 rounded-lg bg-white border border-indigo-200 text-slate-600 text-xs font-semibold hover:bg-indigo-50">Hiện</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="geminiModelSelect" class="flex-1 min-w-[160px] px-2.5 py-2 text-xs bg-white border border-indigo-200 rounded-lg focus:outline-none">
-              <option value="gemini-2.5-flash">gemini-2.5-flash (Khuyên dùng - nhanh &amp; chuẩn)</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro (Siêu chính xác - ảnh khó)</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash (Dự phòng tốc độ cao)</option>
-            </select>
-            <button id="testGeminiCfgBtn" type="button" class="px-3 py-2 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-bold">Kiểm tra</button>
-            <button id="saveGeminiCfgBtn" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Lưu</button>
-          </div>
-          <label class="flex items-center gap-2 text-[11px] font-medium text-slate-700 cursor-pointer">
-            <input id="geminiAutoScanInput" type="checkbox" checked class="rounded border-indigo-300 text-indigo-600" />
-            Tự động ưu tiên Gemini AI khi quét ảnh (tự chuyển về OCR thường nếu lỗi/mất mạng)
-          </label>
         </div>
 
         <div class="space-y-2 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
@@ -1357,6 +1344,9 @@
             Khôi phục dữ liệu gốc MISA để xem thử
           </button>
         </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-100 bg-white shrink-0">
+        <button type="button" id="settingsModalCloseBtn" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">Đóng / Thoát cài đặt</button>
       </div>
     </div>
   </div>
@@ -2527,164 +2517,117 @@
         return resolveCatId('exp_linh_tinh', 'expense');
       }
 
-      // Split raw OCR text from a full notification-center screenshot into individual bank notifications
-      function splitNotificationsFromOcr(rawText) {
-        const cleaned = rawText
-          .replace(/\r/g, '\n')
-          .replace(/[—–−]/g, '-')
-          .replace(/\bVN[DĐ]\b/gi, 'VND')
-          .replace(/\bT[K]\s+/g, 'TK ')
-          .replace(/\bS[DĐ]\s+/g, 'SD ');
-
-        const lines = cleaned.split(/\n+/).map(l => l.trim()).filter(Boolean);
-        const bankHeaderRe = /(vietcombank|vcb|techcombank|tcb|mb\s*bank|mbbank|acb|bidv|vietinbank|tpbank|vpbank|momo|zalopay|shinhan|sacombank|agribank|vib|hdbank|msb|ocb)/i;
-        const amountRe = /([+-]?\s*\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:vnd|đ|d\b|đồng)?/i;
-        const cardHeaderDateTimeRe = /^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\s*[•·|.,\-\s]+\s*\d{1,2}[:;.]\d{2}/;
-        const thoiGianStartRe = /^(?:th[o0òóỏõọồốổỗộờớởỡợ]i\s*gian|time)\s*[:;.]/i;
-        const noiseLineRe = /^(?:thông báo|thong bao|biến động số dư|bien dong so du|tin cá nhân|tin ca nhan|tin ưu đãi|tin uu dai|tìm kiếm|tim kiem|\d{1,2}:\d{2}\s*\d{0,3}%?)$/i;
-
-        // Group consecutive lines belonging to the same notification card (supports VietinBank iPay & all VN banks)
-        const blocks = [];
-        let cur = '';
-        for (const line of lines) {
-          if (noiseLineRe.test(line)) continue;
-          const isNewCardHeader = cardHeaderDateTimeRe.test(line) && cur.length > 12;
-          const isNewThoiGian = thoiGianStartRe.test(line) && /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(cur);
-          const isNewBank = bankHeaderRe.test(line) && /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(cur) && !/nội dung|noi dung|momo cashin/i.test(line);
-          const isStandaloneTx = /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(line) && /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(cur);
-          if (isNewCardHeader || isNewThoiGian || isNewBank || isStandaloneTx) {
-            blocks.push(cur.trim());
-            cur = line;
-          } else {
-            cur = cur ? (cur + ' ' + line) : line;
-          }
-        }
-        if (cur.trim()) blocks.push(cur.trim());
-
-        const results = [];
-        let skippedIncome = 0;
-        for (const blk of blocks) {
-          if (!amountRe.test(blk)) continue;
-          const p = parseBankNotification(blk);
-          if (p && p.amount >= 1000) {
-            results.push(p);
-          }
-        }
-        return { items: results, skippedIncome };
-      }
-
-      // ===== GEMINI VISION AI INTEGRATION =====
-      const GEMINI_CFG_KEY = 'so_thu_chi_gemini_cfg_v1';
-      function loadGeminiCfg() {
+      // AI Vision Image Reader (Gemini API — replaces OCR completely)
+      const AI_CFG_KEY = 'so_thu_chi_ai_cfg_v1';
+      const DEFAULT_AI_MODEL = 'gemini-3.5-flash-lite';
+      let aiCfg = (() => {
         try {
-          const saved = JSON.parse(localStorage.getItem(GEMINI_CFG_KEY) || '{}');
-          return {
-            apiKey: String(saved.apiKey || '').trim(),
-            model: String(saved.model || 'gemini-2.5-flash').trim(),
-            enabled: saved.enabled !== false
-          };
+          const saved = JSON.parse(localStorage.getItem(AI_CFG_KEY) || '{}');
+          let model = saved.model || DEFAULT_AI_MODEL;
+          // Tự động nâng cấp từ model cũ bị ngừng hỗ trợ cho người dùng mới
+          if (model === 'gemini-2.5-flash' || model === 'gemini-2.0-flash') {
+            model = DEFAULT_AI_MODEL;
+          }
+          return { apiKey: saved.apiKey || '', model };
         } catch (e) {
-          return { apiKey: '', model: 'gemini-2.5-flash', enabled: true };
+          return { apiKey: '', model: DEFAULT_AI_MODEL };
         }
-      }
-      let geminiCfg = loadGeminiCfg();
-      function saveGeminiCfg() {
-        try { localStorage.setItem(GEMINI_CFG_KEY, JSON.stringify(geminiCfg)); } catch (e) {}
-        updateGeminiStatusUI();
-      }
-      function isGeminiReady() {
-        return !!(geminiCfg.enabled && geminiCfg.apiKey && geminiCfg.apiKey.length >= 10);
-      }
-      function updateGeminiStatusUI() {
-        const st = document.getElementById('geminiStatusBadge');
-        if (st) {
-          if (isGeminiReady()) {
-            st.textContent = `Sẵn sàng (${geminiCfg.model})`;
-            st.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white';
-          } else if (geminiCfg.apiKey) {
-            st.textContent = 'Đang tắt';
-            st.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
-          } else {
-            st.textContent = 'Chưa gắn Key';
-            st.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-500';
-          }
-        }
-        const badge = document.getElementById('scannerEngineBadge');
-        if (badge) {
-          if (isGeminiReady()) {
-            badge.textContent = '✨ Gemini Vision AI';
-            badge.className = 'px-2.5 py-1.5 text-[11px] font-bold rounded-xl border transition bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
-          } else {
-            badge.textContent = 'OCR cơ bản • Gắn Gemini Key';
-            badge.className = 'px-2.5 py-1.5 text-[11px] font-bold rounded-xl border transition bg-slate-100 text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700';
-          }
-        }
-        const keyIn = document.getElementById('geminiApiKeyInput');
-        if (keyIn && document.activeElement !== keyIn) keyIn.value = geminiCfg.apiKey;
-        const modSel = document.getElementById('geminiModelSelect');
-        if (modSel) modSel.value = geminiCfg.model || 'gemini-2.5-flash';
-        const autoChk = document.getElementById('geminiAutoScanInput');
-        if (autoChk) autoChk.checked = geminiCfg.enabled !== false;
+      })();
+
+      function saveAiCfg() {
+        try { localStorage.setItem(AI_CFG_KEY, JSON.stringify(aiCfg)); } catch (e) {}
+        refreshAiCfgUI();
       }
 
-      function fileToBase64(file) {
+      function refreshAiCfgUI() {
+        const keyInput = document.getElementById('aiApiKeyInput');
+        const modelSel = document.getElementById('aiModelSelect');
+        const badge = document.getElementById('aiKeyStatusBadge');
+        if (keyInput && !keyInput.value && aiCfg.apiKey) keyInput.value = aiCfg.apiKey;
+        if (modelSel && aiCfg.model) modelSel.value = aiCfg.model;
+        const sTxt = document.getElementById('settingsAiStatusText');
+        if (badge) {
+          if (aiCfg.apiKey && aiCfg.apiKey.trim()) {
+            badge.textContent = `AI sẵn sàng • ${aiCfg.model || DEFAULT_AI_MODEL}`;
+            badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:opacity-85 transition cursor-pointer';
+          } else {
+            badge.textContent = 'Chưa nhập API Key (Chạm để cài đặt)';
+            badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:opacity-85 transition cursor-pointer';
+          }
+        }
+        if (sTxt) {
+          sTxt.textContent = (aiCfg.apiKey && aiCfg.apiKey.trim()) ? 'Đã lưu Key' : 'Chưa có Key';
+          sTxt.className = 'text-[10px] font-bold ' + ((aiCfg.apiKey && aiCfg.apiKey.trim()) ? 'text-emerald-600' : 'text-amber-700');
+        }
+      }
+
+      function fileToOptimizedBase64(file) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Không đọc được file ảnh.'));
           reader.onload = () => {
-            const res = String(reader.result || '');
-            const idx = res.indexOf(',');
-            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+            const img = new Image();
+            img.onerror = () => {
+              const raw = String(reader.result || '');
+              const idx = raw.indexOf(',');
+              resolve({ mimeType: file.type || 'image/jpeg', data: idx >= 0 ? raw.slice(idx + 1) : raw });
+            };
+            img.onload = () => {
+              const maxW = 1600;
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxW) {
+                h = Math.round((h * maxW) / w);
+                w = maxW;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+              resolve({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1] });
+            };
+            img.src = reader.result;
           };
-          reader.onerror = () => reject(new Error('Không đọc được ảnh'));
           reader.readAsDataURL(file);
         });
       }
 
-      function isDuplicateInPendingQueue(item) {
-        return (state.notifQueue || []).some(q => {
-          if (q.status !== 'pending') return false;
-          if (Number(q.amount) !== Number(item.amount)) return false;
-          if (q.type !== item.type) return false;
-          if (q.date !== item.date) return false;
-          if (q.time && item.time) return q.time === item.time;
-          return false;
-        });
+      function buildAiExtractionPrompt() {
+        const expCats = getSortedCategories('expense').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id) }));
+        const incCats = getSortedCategories('income').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id) }));
+        const wallets = (state.wallets || []).filter(w => w.active !== false).map(w => ({ id: w.id, name: w.name }));
+        const contacts = (state.contacts || []).filter(c => c.active !== false).map(c => ({ id: c.id, name: c.name }));
+        return `Bạn là trợ lý kế toán cá nhân. Hãy đọc TẤT CẢ các giao dịch biến động số dư (bao gồm cả THU "+" và CHI "-") có trong ảnh chụp màn hình ngân hàng / ví điện tử Việt Nam.
+
+Quy tắc bắt buộc:
+1. Bỏ qua thanh trạng thái điện thoại (giờ đầu trang, pin, WiFi), tab ("Thông báo", "Biến động số dư", "Tin cá nhân"...), và thẻ bị cắt mất số tiền.
+2. Lấy đúng NGÀY (YYYY-MM-DD) và GIỜ (HH:mm) giao dịch thực tế. Nếu thẻ có dòng "Thời gian: dd/mm/yyyy HH:mm" thì ưu tiên giờ ở dòng "Thời gian:" (không lấy đồng hồ điện thoại ở đỉnh màn hình).
+3. "amount" là số nguyên dương (VNĐ). "type" là "income" nếu cộng tiền (+), "expense" nếu trừ tiền (-), "transfer" nếu rõ ràng chuyển nội bộ giữa 2 ví của chính mình.
+4. Chọn đúng "categoryId", "subCategory" (nếu khớp), "walletId", và "contactId" (nếu tên đối tượng khớp) từ danh sách bên dưới. Không chắc danh mục con/đối tượng thì để "".
+5. "content" là nội dung chuyển khoản gốc trên ảnh (chỉ để tham khảo). "raw" là tóm tắt 1 dòng ngắn của thông báo gốc.
+6. Chỉ trả về JSON hợp lệ theo dạng: { "transactions": [ { "bank": "", "type": "expense", "amount": 0, "date": "YYYY-MM-DD", "time": "HH:mm", "categoryId": "", "subCategory": "", "contactId": "", "walletId": "", "content": "", "raw": "" } ] }
+
+Danh mục CHI (expense): ${JSON.stringify(expCats)}
+Danh mục THU (income): ${JSON.stringify(incCats)}
+Ví: ${JSON.stringify(wallets)}
+Đối tượng: ${JSON.stringify(contacts)}
+Ngày hôm nay: ${getTodayIsoDate()}`;
       }
 
-      async function extractTransactionsWithGemini(file) {
-        const base64Data = await fileToBase64(file);
-        const mimeType = file.type || 'image/jpeg';
-        const expCats = getSortedCategories('expense').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id).slice(0, 18) }));
-        const incCats = getSortedCategories('income').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id).slice(0, 10) }));
-        const wallets = state.wallets.filter(w => w.active !== false).map(w => ({ id: w.id, name: w.name }));
-        const contacts = (state.contacts || []).filter(c => c.active !== false).map(c => ({ id: c.id, name: c.name }));
-        const defaultDate = getTodayIsoDate();
-
-        const promptText = [
-          'Bạn là trợ lý trích xuất giao dịch ngân hàng Việt Nam từ ảnh chụp màn hình thông báo biến động số dư.',
-          'Hãy đọc TẤT CẢ giao dịch xuất hiện đầy đủ trong ảnh (CẢ khoản THU (+) và khoản CHI (-)).',
-          'Quy tắc bắt buộc:',
-          '1. BỎ QUA giờ trên thanh trạng thái điện thoại (vd 09:24), tab Thông báo/Biến động số dư, quảng cáo và số dư hiện tại.',
-          '2. Lấy giờ giao dịch CHÍNH XÁC nhất: ưu tiên dòng "Thời gian: dd/mm/yyyy HH:mm" hơn giờ tiêu đề thông báo.',
-          '3. Chuyển ngày sang định dạng YYYY-MM-DD (nếu thiếu năm dùng năm ' + currentYear + ', thiếu ngày dùng ' + defaultDate + ') và giờ sang HH:mm (24h).',
-          '4. amount là số nguyên dương (VNĐ). type là "income" nếu tiền vào (+), "expense" nếu tiền ra (-).',
-          '5. Chọn categoryId, subCategory, walletId, contactId phù hợp nhất CHỈ từ danh sách dưới đây (để chuỗi rỗng "" nếu không chắc).',
-          '6. Trả về MẢNG JSON thuần theo schema: [{"bank":"","type":"expense|income","amount":0,"date":"YYYY-MM-DD","time":"HH:mm","content":"","categoryId":"","subCategory":"","contactId":"","walletId":"","raw":""}]',
-          'Danh mục CHI: ' + JSON.stringify(expCats),
-          'Danh mục THU: ' + JSON.stringify(incCats),
-          'Danh sách ví: ' + JSON.stringify(wallets),
-          'Đối tượng: ' + JSON.stringify(contacts)
-        ].join('\n');
-
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiCfg.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(geminiCfg.apiKey)}`;
-        const resp = await fetch(endpoint, {
+      async function extractTransactionsWithAi(file) {
+        const imgPayload = await fileToOptimizedBase64(file);
+        const model = aiCfg.model || DEFAULT_AI_MODEL;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiCfg.apiKey.trim())}`;
+        const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{
               parts: [
-                { text: promptText },
-                { inlineData: { mimeType, data: base64Data } }
+                { text: buildAiExtractionPrompt() },
+                { inlineData: imgPayload }
               ]
             }],
             generationConfig: {
@@ -2693,180 +2636,125 @@
             }
           })
         });
-        const data = await resp.json().catch(() => null);
-        if (!resp.ok || !data || data.error) {
-          const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${resp.status}`;
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
           throw new Error(msg);
         }
-        const rawText = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-        const arr = JSON.parse(cleaned);
-        if (!Array.isArray(arr)) return [];
+        const text = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || [])
+          .map(p => p.text || '').join('').trim();
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : text);
+        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.transactions) ? parsed.transactions : []);
+        const fallbackWallet = (state.wallets || []).find(w => w.kind === 'bank') || state.wallets[0];
 
-        const fallbackWallet = state.wallets.find(w => w.kind === 'bank') || state.wallets[0];
-        return arr.map(it => {
-          const type = it.type === 'income' ? 'income' : 'expense';
-          const amount = Math.round(Math.abs(Number(String(it.amount || 0).replace(/[^\d.]/g, '')))) || 0;
-          if (amount < 1000) return null;
-          const date = /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || '')) ? String(it.date) : parseTransactionDate(it.raw || '');
-          const time = /^\d{2}:\d{2}$/.test(String(it.time || '')) ? String(it.time) : parseTransactionTime(it.raw || '');
-          const bank = String(it.bank || 'Ngân hàng').trim();
-          const content = String(it.content || '').trim() || `Biến động ${bank}`;
-          const validCatId = it.categoryId && state.categories.some(c => c.id === it.categoryId && c.type === type)
-            ? it.categoryId
-            : guessCategory(content + ' ' + (it.raw || ''), type);
-          const validSubs = getSubCategories(validCatId);
-          const subCategory = (it.subCategory && validSubs.includes(it.subCategory)) ? it.subCategory : '';
-          const contactId = (it.contactId && (state.contacts || []).some(c => c.id === it.contactId)) ? it.contactId : '';
-          const bankWallet = state.wallets.find(w => w.id === it.walletId)
-            || state.wallets.find(w => w.name.toLowerCase().includes(bank.toLowerCase()))
-            || fallbackWallet;
-          const otherWallet = state.wallets.find(w => w.id !== bankWallet.id) || bankWallet;
+        return arr.map(item => {
+          const type = item.type === 'income' ? 'income' : (item.type === 'transfer' ? 'transfer' : 'expense');
+          const amount = Math.round(Math.abs(Number(String(item.amount || 0).replace(/[.,\s]/g, '')))) || 0;
+          if (amount <= 0) return null;
+          const date = /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || '')) ? item.date : parseTransactionDate(String(item.date || item.raw || ''));
+          const time = /^\d{2}:\d{2}$/.test(String(item.time || '')) ? item.time : parseTransactionTime(String(item.time || item.raw || ''));
+          const bank = String(item.bank || 'Ngân hàng').trim();
+          const categoryId = type === 'transfer'
+            ? 'transfer'
+            : (state.categories.some(c => c.id === item.categoryId && c.type === type) ? item.categoryId : guessCategory(String(item.content || '') + ' ' + String(item.raw || ''), type));
+          const validSubs = type === 'transfer' ? [] : getSubCategories(categoryId);
+          const subCategory = (item.subCategory && validSubs.includes(item.subCategory)) ? item.subCategory : '';
+          const contactId = (item.contactId && (state.contacts || []).some(c => c.id === item.contactId && c.active !== false)) ? item.contactId : '';
+          const bankWallet = state.wallets.find(w => w.active !== false && w.name.toLowerCase().includes(bank.toLowerCase()));
+          const walletId = (item.walletId && state.wallets.some(w => w.id === item.walletId))
+            ? item.walletId
+            : (bankWallet ? bankWallet.id : (fallbackWallet ? fallbackWallet.id : ''));
+          const otherWallet = state.wallets.find(w => w.id !== walletId) || fallbackWallet;
+          const content = String(item.content || '').trim() || `Biến động ${bank}`;
+          const raw = String(item.raw || `${bank} ${date} ${time} ${type === 'income' ? '+' : '-'}${amount} VND ${content}`).trim();
           return {
             id: genId('n'),
             status: 'pending',
             bank,
-            raw: String(it.raw || `${date} ${time} ${type === 'income' ? '+' : '-'}${amount} ${content}`).trim(),
+            raw,
             type,
             amount,
-            categoryId: validCatId,
+            categoryId,
             subCategory,
             contactId,
-            walletId: bankWallet.id,
-            toWalletId: otherWallet.id,
+            walletId,
+            toWalletId: otherWallet ? otherWallet.id : walletId,
             date,
             time,
             note: '',
-            content,
-            source: 'gemini'
+            content
           };
         }).filter(Boolean);
       }
 
-      async function testGeminiConnection() {
-        const key = (document.getElementById('geminiApiKeyInput').value || '').trim();
-        const model = (document.getElementById('geminiModelSelect').value || 'gemini-2.5-flash').trim();
-        if (!key) { showToast('Hãy dán Gemini API Key trước!'); return; }
-        const st = document.getElementById('geminiStatusBadge');
-        if (st) { st.textContent = 'Đang kiểm tra...'; st.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800'; }
-        try {
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply with OK' }] }], generationConfig: { maxOutputTokens: 5 } })
-          });
-          const data = await resp.json().catch(() => null);
-          if (!resp.ok || !data || data.error) {
-            throw new Error((data && data.error && data.error.message) ? data.error.message : `HTTP ${resp.status}`);
-          }
-          geminiCfg = { apiKey: key, model, enabled: document.getElementById('geminiAutoScanInput').checked };
-          saveGeminiCfg();
-          showToast(`Kết nối Gemini AI (${model}) thành công!`);
-        } catch (err) {
-          if (st) { st.textContent = 'Lỗi kết nối'; st.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700'; }
-          showToast('Lỗi Gemini API: ' + (err.message || 'Kiểm tra lại API Key'));
-        }
-      }
-
-      async function handleOcrFiles(fileList) {
+      async function handleAiImageFiles(fileList) {
         const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
         if (files.length === 0) return;
 
-        const previewRow = document.getElementById('ocrPreviewRow');
-        const progWrap = document.getElementById('ocrProgressWrap');
-        const progLabel = document.getElementById('ocrProgressLabel');
-        const progPct = document.getElementById('ocrProgressPct');
-        const progBar = document.getElementById('ocrProgressBar');
-        const lang = document.getElementById('ocrLangSelect').value || 'vie+eng';
+        const keyInput = document.getElementById('aiApiKeyInput');
+        if (keyInput && keyInput.value.trim()) {
+          aiCfg.apiKey = keyInput.value.trim();
+          aiCfg.model = document.getElementById('aiModelSelect').value || DEFAULT_AI_MODEL;
+          saveAiCfg();
+        }
+        if (!aiCfg.apiKey || !aiCfg.apiKey.trim()) {
+          showToast('Vui lòng dán Gemini API Key trước khi đọc ảnh!');
+          if (keyInput) keyInput.focus();
+          return;
+        }
+
+        const previewRow = document.getElementById('aiPreviewRow');
+        const progWrap = document.getElementById('aiProgressWrap');
+        const progLabel = document.getElementById('aiProgressLabel');
+        const progPct = document.getElementById('aiProgressPct');
+        const progBar = document.getElementById('aiProgressBar');
 
         previewRow.classList.remove('hidden');
         previewRow.innerHTML = files.map(f => {
           const u = URL.createObjectURL(f);
-          return `<div class="relative w-16 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0"><img src="${u}" alt="Ảnh thông báo" class="w-full h-full object-cover" /></div>`;
+          return `<div class="relative w-16 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0"><img src="${u}" alt="Ảnh giao dịch" class="w-full h-full object-cover" /></div>`;
         }).join('');
 
         progWrap.classList.remove('hidden');
-        progBar.style.width = '8%';
-        progPct.textContent = '8%';
+        progBar.style.width = '5%';
+        progPct.textContent = '5%';
+        progLabel.textContent = `Đang gửi ${files.length} ảnh cho AI đọc...`;
 
-        const useGemini = isGeminiReady();
         let totalFound = 0;
-        let totalDupQueue = 0;
-        let fallbackCount = 0;
+        let failedCount = 0;
+        let lastErr = '';
 
-        try {
-          for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            let extracted = [];
-            let usedFallback = false;
-
-            if (useGemini) {
-              progLabel.textContent = `✨ Gemini AI đang phân tích ảnh ${i + 1}/${files.length}...`;
-              const pct = Math.round(((i + 0.5) / files.length) * 100);
-              progBar.style.width = pct + '%';
-              progPct.textContent = pct + '%';
-              try {
-                extracted = await extractTransactionsWithGemini(file);
-              } catch (gErr) {
-                console.warn('Gemini failed, falling back to Tesseract:', gErr);
-                usedFallback = true;
-                fallbackCount++;
-              }
-            } else {
-              usedFallback = true;
-            }
-
-            if (usedFallback) {
-              if (!window.Tesseract) {
-                if (useGemini) throw new Error('Gemini API lỗi và chưa tải được OCR dự phòng.');
-                showToast('Thư viện OCR chưa tải xong. Kiểm tra mạng và thử lại.');
-                return;
-              }
-              const res = await window.Tesseract.recognize(file, lang, {
-                logger: m => {
-                  if (m.status === 'recognizing text') {
-                    const pct = Math.round(((i + (m.progress || 0)) / files.length) * 100);
-                    progBar.style.width = pct + '%';
-                    progPct.textContent = pct + '%';
-                    progLabel.textContent = `${useGemini ? 'Chuyển về OCR dự phòng' : 'Đang đọc ảnh'} ${i + 1}/${files.length}...`;
-                  } else if (m.status === 'loading language traineddata') {
-                    progLabel.textContent = `Đang tải gói ngôn ngữ OCR (${lang})...`;
-                  }
-                }
-              });
-              const text = (res && res.data && res.data.text) ? res.data.text.trim() : '';
-              if (text) {
-                extracted = splitNotificationsFromOcr(text).items;
-              }
-            }
-
-            extracted.forEach(item => {
-              if (isDuplicateInPendingQueue(item)) {
-                totalDupQueue++;
-                return;
-              }
+        for (let i = 0; i < files.length; i++) {
+          const pct = Math.round((i / files.length) * 100);
+          progBar.style.width = Math.max(8, pct) + '%';
+          progPct.textContent = Math.max(8, pct) + '%';
+          progLabel.textContent = `AI đang phân tích ảnh ${i + 1}/${files.length}...`;
+          try {
+            const items = await extractTransactionsWithAi(files[i]);
+            items.forEach(item => {
               state.notifQueue.unshift(item);
               totalFound++;
             });
+          } catch (err) {
+            failedCount++;
+            lastErr = err && err.message ? err.message : 'Lỗi kết nối AI';
           }
+        }
 
-          progBar.style.width = '100%';
-          progPct.textContent = '100%';
-          const dupNote = totalDupQueue > 0 ? ` (lọc bỏ ${totalDupQueue} thẻ trùng trong hàng chờ)` : '';
-          const modeLabel = useGemini && fallbackCount === 0 ? '✨ Gemini AI: ' : (fallbackCount > 0 ? 'OCR dự phòng: ' : '');
+        progBar.style.width = '100%';
+        progPct.textContent = '100%';
+        if (failedCount === files.length && lastErr) {
+          progLabel.textContent = `Không đọc được ảnh: ${lastErr}`;
+          showToast('Lỗi AI: ' + lastErr);
+        } else {
           progLabel.textContent = totalFound > 0
-            ? `${modeLabel}Đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt${dupNote}.`
-            : `${modeLabel}Đã đọc xong ảnh nhưng không thấy giao dịch mới${dupNote}.`;
-
+            ? `Hoàn tất! AI đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt${failedCount > 0 ? ` (${failedCount} ảnh lỗi)` : ''}.`
+            : `AI đã đọc xong nhưng không thấy giao dịch hợp lệ trong ảnh.`;
           saveStateLocalOnly();
           currentQueueTab = 'pending';
           renderAll();
-          showToast(totalFound > 0
-            ? `Quét thành công ${totalFound} giao dịch${dupNote}!`
-            : `Không tìm thấy giao dịch mới${dupNote}.`);
-        } catch (err) {
-          progLabel.textContent = 'Không quét được ảnh: ' + (err && err.message ? err.message : 'Kiểm tra kết nối mạng.');
-          showToast('Lỗi khi quét ảnh.');
+          showToast(totalFound > 0 ? `AI đã đọc được ${totalFound} giao dịch!` : 'Không tìm thấy giao dịch mới trong ảnh.');
         }
       }
 
@@ -4473,22 +4361,40 @@
       }
 
 
-      const ocrInput = document.getElementById('ocrFileInput');
-      ocrInput.addEventListener('change', e => {
-        handleOcrFiles(e.target.files);
+      refreshAiCfgUI();
+      document.getElementById('aiSaveCfgBtn').addEventListener('click', () => {
+        aiCfg.apiKey = document.getElementById('aiApiKeyInput').value.trim();
+        aiCfg.model = document.getElementById('aiModelSelect').value || DEFAULT_AI_MODEL;
+        saveAiCfg();
+        showToast(aiCfg.apiKey ? 'Đã lưu cấu hình AI trên thiết bị này!' : 'Đã xóa API Key.');
+      });
+      document.getElementById('aiModelSelect').addEventListener('change', () => {
+        aiCfg.model = document.getElementById('aiModelSelect').value || DEFAULT_AI_MODEL;
+        saveAiCfg();
+      });
+      document.getElementById('aiToggleKeyBtn').addEventListener('click', () => {
+        const inp = document.getElementById('aiApiKeyInput');
+        const btn = document.getElementById('aiToggleKeyBtn');
+        const isPwd = inp.type === 'password';
+        inp.type = isPwd ? 'text' : 'password';
+        btn.textContent = isPwd ? 'Ẩn' : 'Hiện';
+      });
+      const aiInput = document.getElementById('aiFileInput');
+      aiInput.addEventListener('change', e => {
+        handleAiImageFiles(e.target.files);
         e.target.value = '';
       });
-      const dropZone = document.getElementById('ocrDropZone');
-      ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => {
+      const aiDropZone = document.getElementById('aiDropZone');
+      ['dragenter', 'dragover'].forEach(ev => aiDropZone.addEventListener(ev, e => {
         e.preventDefault();
-        dropZone.classList.add('border-misa-600', 'bg-blue-100/60');
+        aiDropZone.classList.add('border-misa-600', 'bg-blue-100/60');
       }));
-      ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, e => {
+      ['dragleave', 'drop'].forEach(ev => aiDropZone.addEventListener(ev, e => {
         e.preventDefault();
-        dropZone.classList.remove('border-misa-600', 'bg-blue-100/60');
+        aiDropZone.classList.remove('border-misa-600', 'bg-blue-100/60');
       }));
-      dropZone.addEventListener('drop', e => {
-        if (e.dataTransfer && e.dataTransfer.files) handleOcrFiles(e.dataTransfer.files);
+      aiDropZone.addEventListener('drop', e => {
+        if (e.dataTransfer && e.dataTransfer.files) handleAiImageFiles(e.dataTransfer.files);
       });
 
       // V5 Amount readable preview + quick chips + templates
@@ -4648,6 +4554,13 @@
       document.getElementById('openSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('hidden'));
       document.getElementById('moreSettingsBtn').addEventListener('click', () => { document.getElementById('moreMenuSheet').classList.add('hidden'); document.getElementById('settingsModal').classList.remove('hidden'); });
       document.getElementById('settingsModalClose').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
+      document.getElementById('settingsModalCloseBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
+      document.getElementById('settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') e.currentTarget.classList.add('hidden'); });
+      document.getElementById('aiKeyStatusBadge').addEventListener('click', () => {
+        refreshAiCfgUI();
+        document.getElementById('settingsModal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      });
 
       document.getElementById('backupJsonBtn').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -5381,48 +5294,6 @@
           transactions: related
         });
       });
-
-      // Wire Gemini API settings UI
-      const gemSaveBtn = document.getElementById('saveGeminiCfgBtn');
-      if (gemSaveBtn) {
-        gemSaveBtn.addEventListener('click', () => {
-          geminiCfg = {
-            apiKey: (document.getElementById('geminiApiKeyInput').value || '').trim(),
-            model: (document.getElementById('geminiModelSelect').value || 'gemini-2.5-flash').trim(),
-            enabled: document.getElementById('geminiAutoScanInput').checked
-          };
-          saveGeminiCfg();
-          showToast(geminiCfg.apiKey ? 'Đã lưu cấu hình Gemini AI!' : 'Đã xóa Gemini API Key (dùng OCR thường).');
-        });
-      }
-      const gemTestBtn = document.getElementById('testGeminiCfgBtn');
-      if (gemTestBtn) gemTestBtn.addEventListener('click', testGeminiConnection);
-      const gemTogBtn = document.getElementById('toggleGeminiKeyBtn');
-      if (gemTogBtn) {
-        gemTogBtn.addEventListener('click', () => {
-          const inp = document.getElementById('geminiApiKeyInput');
-          if (!inp) return;
-          const isPw = inp.type === 'password';
-          inp.type = isPw ? 'text' : 'password';
-          gemTogBtn.textContent = isPw ? 'Ẩn' : 'Hiện';
-        });
-      }
-      const gemAutoChk = document.getElementById('geminiAutoScanInput');
-      if (gemAutoChk) {
-        gemAutoChk.addEventListener('change', () => {
-          geminiCfg.enabled = gemAutoChk.checked;
-          saveGeminiCfg();
-        });
-      }
-      const scanBadge = document.getElementById('scannerEngineBadge');
-      if (scanBadge) {
-        scanBadge.addEventListener('click', () => {
-          updateGeminiStatusUI();
-          document.getElementById('settingsModal').classList.remove('hidden');
-          if (window.lucide) lucide.createIcons();
-        });
-      }
-      updateGeminiStatusUI();
 
       applyDarkMode();
       switchView('dashboard');
