@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -434,39 +435,42 @@
 
         <!-- VIEW 3: NOTIFICATION SCANNER -->
         <section id="view-scanner" class="view-section hidden space-y-5 anim-fade">
-          <!-- AI Vision Image Scanner Card -->
+          <!-- Screenshot OCR Upload Card (Primary Flow) -->
           <div class="glass-card rounded-2xl p-5 space-y-4 border-t-4 border-t-misa-500">
-            <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <i data-lucide="sparkles" class="w-5 h-5 text-misa-600"></i>
-                  Đọc ảnh giao dịch bằng AI (Gemini)
+                  <i data-lucide="image-plus" class="w-5 h-5 text-misa-600"></i>
+                  Quét ảnh chụp màn hình thông báo (OCR)
                 </h3>
-                <p class="text-xs text-slate-500 mt-0.5">AI tự đọc cả khoản THU & CHI từ ảnh chụp màn hình ngân hàng, tách đúng ngày giờ, gợi ý danh mục cha/con và đối tượng.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Chế độ chỉ quét khoản CHI — tự bỏ qua thông báo khoản THU (để bạn tự ghi).</p>
               </div>
-              <button type="button" id="aiKeyStatusBadge" title="Mở Cài đặt để nhập/đổi API Key" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:opacity-85 transition cursor-pointer">Chưa nhập API Key</button>
+              <select id="ocrLangSelect" class="px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none">
+                <option value="vie+eng">Tiếng Việt + Anh (chuẩn)</option>
+                <option value="eng">Nhanh (tin không dấu)</option>
+              </select>
             </div>
 
-            <label id="aiDropZone" for="aiFileInput" class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-6 cursor-pointer transition text-center">
-              <input id="aiFileInput" type="file" accept="image/*" multiple class="hidden" />
+            <label id="ocrDropZone" for="ocrFileInput" class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-6 cursor-pointer transition text-center">
+              <input id="ocrFileInput" type="file" accept="image/*" multiple class="hidden" />
               <div class="w-12 h-12 rounded-2xl bg-misa-500 text-white flex items-center justify-center shadow-md shadow-blue-500/25">
                 <i data-lucide="camera" class="w-6 h-6"></i>
               </div>
-              <p class="text-sm font-bold text-slate-800">Chạm hoặc kéo thả ảnh chụp thông báo ngân hàng</p>
-              <p class="text-xs text-slate-500">Hỗ trợ nhiều ảnh cùng lúc (PNG, JPG, WEBP) • Đọc trực tiếp bằng AI</p>
+              <p class="text-sm font-bold text-slate-800">Chạm để chọn ảnh chụp thông báo</p>
+              <p class="text-xs text-slate-500">Hỗ trợ chọn nhiều ảnh cùng lúc (PNG, JPG, HEIC/WEBP) • Xử lý trực tiếp trên máy</p>
             </label>
 
             <!-- Preview thumbnails -->
-            <div id="aiPreviewRow" class="hidden flex flex-wrap gap-2"></div>
+            <div id="ocrPreviewRow" class="hidden flex flex-wrap gap-2"></div>
 
-            <!-- AI Progress -->
-            <div id="aiProgressWrap" class="hidden space-y-1.5 bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <!-- OCR Progress -->
+            <div id="ocrProgressWrap" class="hidden space-y-1.5 bg-slate-50 rounded-xl p-3 border border-slate-200">
               <div class="flex items-center justify-between text-xs">
-                <span id="aiProgressLabel" class="font-semibold text-misa-700">Đang gửi ảnh cho AI phân tích...</span>
-                <span id="aiProgressPct" class="font-bold text-slate-700">0%</span>
+                <span id="ocrProgressLabel" class="font-semibold text-misa-700">Đang khởi tạo bộ nhận diện OCR...</span>
+                <span id="ocrProgressPct" class="font-bold text-slate-700">0%</span>
               </div>
               <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div id="aiProgressBar" class="h-full bg-misa-500 rounded-full transition-all" style="width:0%"></div>
+                <div id="ocrProgressBar" class="h-full bg-misa-500 rounded-full transition-all" style="width:0%"></div>
               </div>
             </div>
           </div>
@@ -1241,38 +1245,14 @@
 
   <!-- MODAL: Settings / Backup JSON / Reset Data -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden anim-fade">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">Cài đặt & Quản lý dữ liệu</h3>
-        <button type="button" id="settingsModalClose" aria-label="Đóng cài đặt" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1">
-          <i data-lucide="x" class="w-4 h-4"></i>
-          <span>Đóng</span>
+        <button id="settingsModalClose" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div class="p-5 space-y-4 overflow-y-auto flex-1">
-        <!-- Local AI Vision Config (moved from Scanner view) -->
-        <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-xs font-bold text-misa-700 flex items-center gap-1.5">
-              <i data-lucide="sparkles" class="w-4 h-4"></i>
-              Cấu hình AI đọc ảnh (Gemini)
-            </p>
-            <span id="settingsAiStatusText" class="text-[10px] font-semibold text-slate-500"></span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <input id="aiApiKeyInput" type="password" autocomplete="off" placeholder="Dán Gemini API Key (chỉ lưu trên thiết bị này)..." class="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-misa-500/30" />
-            <button type="button" id="aiToggleKeyBtn" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0">Hiện</button>
-          </div>
-          <select id="aiModelSelect" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none">
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Khuyên dùng • Nhanh & mới nhất)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro (Chính xác cao)</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash (Bản cũ)</option>
-          </select>
-          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-            <span class="leading-tight">Key chỉ lưu trên thiết bị này, không đồng bộ cloud.</span>
-            <button type="button" id="aiSaveCfgBtn" class="px-3 py-1.5 rounded-lg bg-misa-500 hover:bg-misa-600 text-white font-bold transition shrink-0">Lưu AI</button>
-          </div>
-        </div>
+      <div class="p-5 space-y-4">
         <div class="space-y-2">
           <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Tùy chỉnh như MISA</p>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1344,9 +1324,6 @@
             Khôi phục dữ liệu gốc MISA để xem thử
           </button>
         </div>
-      </div>
-      <div class="px-5 py-3 border-t border-slate-100 bg-white shrink-0">
-        <button type="button" id="settingsModalCloseBtn" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">Đóng / Thoát cài đặt</button>
       </div>
     </div>
   </div>
@@ -2197,6 +2174,10 @@
       };
 
       function getSubCategories(catId) {
+        const resolved = LEGACY_CAT_MAP[catId] || catId;
+        if (state.subCategories && Array.isArray(state.subCategories[resolved])) {
+          return state.subCategories[resolved].slice();
+        }
         const txs = state.transactions || [];
         const key = String(txs.length) + ':' + (txs[0] ? txs[0].id : '');
         if (!subCatCache || subCatCacheKey !== key) {
@@ -2221,8 +2202,16 @@
             }
           }
         }
-        const resolved = LEGACY_CAT_MAP[catId] || catId;
         return subCatCache[resolved] ? Array.from(subCatCache[resolved]) : [];
+      }
+
+      function ensureMutableSubList(catId) {
+        const resolved = LEGACY_CAT_MAP[catId] || catId;
+        state.subCategories = state.subCategories || {};
+        if (!Array.isArray(state.subCategories[resolved])) {
+          state.subCategories[resolved] = getSubCategories(resolved);
+        }
+        return state.subCategories[resolved];
       }
 
       function splitSubAndNote(tx) {
@@ -2517,244 +2506,126 @@
         return resolveCatId('exp_linh_tinh', 'expense');
       }
 
-      // AI Vision Image Reader (Gemini API — replaces OCR completely)
-      const AI_CFG_KEY = 'so_thu_chi_ai_cfg_v1';
-      const DEFAULT_AI_MODEL = 'gemini-3.5-flash-lite';
-      let aiCfg = (() => {
-        try {
-          const saved = JSON.parse(localStorage.getItem(AI_CFG_KEY) || '{}');
-          let model = saved.model || DEFAULT_AI_MODEL;
-          // Tự động nâng cấp từ model cũ bị ngừng hỗ trợ cho người dùng mới
-          if (model === 'gemini-2.5-flash' || model === 'gemini-2.0-flash') {
-            model = DEFAULT_AI_MODEL;
-          }
-          return { apiKey: saved.apiKey || '', model };
-        } catch (e) {
-          return { apiKey: '', model: DEFAULT_AI_MODEL };
-        }
-      })();
+      // Split raw OCR text from a full notification-center screenshot into individual bank notifications
+      function splitNotificationsFromOcr(rawText) {
+        const cleaned = rawText
+          .replace(/\r/g, '\n')
+          .replace(/[—–−]/g, '-')
+          .replace(/\bVN[DĐ]\b/gi, 'VND')
+          .replace(/\bT[K]\s+/g, 'TK ')
+          .replace(/\bS[DĐ]\s+/g, 'SD ');
 
-      function saveAiCfg() {
-        try { localStorage.setItem(AI_CFG_KEY, JSON.stringify(aiCfg)); } catch (e) {}
-        refreshAiCfgUI();
-      }
+        const lines = cleaned.split(/\n+/).map(l => l.trim()).filter(Boolean);
+        const bankHeaderRe = /(vietcombank|vcb|techcombank|tcb|mb\s*bank|mbbank|acb|bidv|vietinbank|tpbank|vpbank|momo|zalopay|shinhan|sacombank|agribank|vib|hdbank|msb|ocb)/i;
+        const amountRe = /([+-]?\s*\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:vnd|đ|d\b|đồng)?/i;
+        const cardHeaderDateTimeRe = /^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\s*[•·|.,\-\s]+\s*\d{1,2}[:;.]\d{2}/;
+        const thoiGianStartRe = /^(?:th[o0òóỏõọồốổỗộờớởỡợ]i\s*gian|time)\s*[:;.]/i;
+        const noiseLineRe = /^(?:thông báo|thong bao|biến động số dư|bien dong so du|tin cá nhân|tin ca nhan|tin ưu đãi|tin uu dai|tìm kiếm|tim kiem|\d{1,2}:\d{2}\s*\d{0,3}%?)$/i;
 
-      function refreshAiCfgUI() {
-        const keyInput = document.getElementById('aiApiKeyInput');
-        const modelSel = document.getElementById('aiModelSelect');
-        const badge = document.getElementById('aiKeyStatusBadge');
-        if (keyInput && !keyInput.value && aiCfg.apiKey) keyInput.value = aiCfg.apiKey;
-        if (modelSel && aiCfg.model) modelSel.value = aiCfg.model;
-        const sTxt = document.getElementById('settingsAiStatusText');
-        if (badge) {
-          if (aiCfg.apiKey && aiCfg.apiKey.trim()) {
-            badge.textContent = `AI sẵn sàng • ${aiCfg.model || DEFAULT_AI_MODEL}`;
-            badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:opacity-85 transition cursor-pointer';
+        // Group consecutive lines belonging to the same notification card (supports VietinBank iPay & all VN banks)
+        const blocks = [];
+        let cur = '';
+        for (const line of lines) {
+          if (noiseLineRe.test(line)) continue;
+          const isNewCardHeader = cardHeaderDateTimeRe.test(line) && cur.length > 12;
+          const isNewThoiGian = thoiGianStartRe.test(line) && /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(cur);
+          const isNewBank = bankHeaderRe.test(line) && /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(cur) && !/nội dung|noi dung|momo cashin/i.test(line);
+          const isStandaloneTx = /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(line) && /[+-]\s*\d{1,3}(?:[.,]\d{3})+/.test(cur);
+          if (isNewCardHeader || isNewThoiGian || isNewBank || isStandaloneTx) {
+            blocks.push(cur.trim());
+            cur = line;
           } else {
-            badge.textContent = 'Chưa nhập API Key (Chạm để cài đặt)';
-            badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:opacity-85 transition cursor-pointer';
+            cur = cur ? (cur + ' ' + line) : line;
           }
         }
-        if (sTxt) {
-          sTxt.textContent = (aiCfg.apiKey && aiCfg.apiKey.trim()) ? 'Đã lưu Key' : 'Chưa có Key';
-          sTxt.className = 'text-[10px] font-bold ' + ((aiCfg.apiKey && aiCfg.apiKey.trim()) ? 'text-emerald-600' : 'text-amber-700');
+        if (cur.trim()) blocks.push(cur.trim());
+
+        const results = [];
+        let skippedIncome = 0;
+        for (const blk of blocks) {
+          if (!amountRe.test(blk)) continue;
+          const p = parseBankNotification(blk);
+          if (p && p.amount >= 1000) {
+            results.push(p);
+          }
         }
+        return { items: results, skippedIncome };
       }
 
-      function fileToOptimizedBase64(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error('Không đọc được file ảnh.'));
-          reader.onload = () => {
-            const img = new Image();
-            img.onerror = () => {
-              const raw = String(reader.result || '');
-              const idx = raw.indexOf(',');
-              resolve({ mimeType: file.type || 'image/jpeg', data: idx >= 0 ? raw.slice(idx + 1) : raw });
-            };
-            img.onload = () => {
-              const maxW = 1600;
-              let w = img.naturalWidth || img.width;
-              let h = img.naturalHeight || img.height;
-              if (w > maxW) {
-                h = Math.round((h * maxW) / w);
-                w = maxW;
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = w;
-              canvas.height = h;
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, w, h);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-              resolve({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1] });
-            };
-            img.src = reader.result;
-          };
-          reader.readAsDataURL(file);
-        });
-      }
-
-      function buildAiExtractionPrompt() {
-        const expCats = getSortedCategories('expense').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id) }));
-        const incCats = getSortedCategories('income').map(c => ({ id: c.id, name: c.name, subs: getSubCategories(c.id) }));
-        const wallets = (state.wallets || []).filter(w => w.active !== false).map(w => ({ id: w.id, name: w.name }));
-        const contacts = (state.contacts || []).filter(c => c.active !== false).map(c => ({ id: c.id, name: c.name }));
-        return `Bạn là trợ lý kế toán cá nhân. Hãy đọc TẤT CẢ các giao dịch biến động số dư (bao gồm cả THU "+" và CHI "-") có trong ảnh chụp màn hình ngân hàng / ví điện tử Việt Nam.
-
-Quy tắc bắt buộc:
-1. Bỏ qua thanh trạng thái điện thoại (giờ đầu trang, pin, WiFi), tab ("Thông báo", "Biến động số dư", "Tin cá nhân"...), và thẻ bị cắt mất số tiền.
-2. Lấy đúng NGÀY (YYYY-MM-DD) và GIỜ (HH:mm) giao dịch thực tế. Nếu thẻ có dòng "Thời gian: dd/mm/yyyy HH:mm" thì ưu tiên giờ ở dòng "Thời gian:" (không lấy đồng hồ điện thoại ở đỉnh màn hình).
-3. "amount" là số nguyên dương (VNĐ). "type" là "income" nếu cộng tiền (+), "expense" nếu trừ tiền (-), "transfer" nếu rõ ràng chuyển nội bộ giữa 2 ví của chính mình.
-4. Chọn đúng "categoryId", "subCategory" (nếu khớp), "walletId", và "contactId" (nếu tên đối tượng khớp) từ danh sách bên dưới. Không chắc danh mục con/đối tượng thì để "".
-5. "content" là nội dung chuyển khoản gốc trên ảnh (chỉ để tham khảo). "raw" là tóm tắt 1 dòng ngắn của thông báo gốc.
-6. Chỉ trả về JSON hợp lệ theo dạng: { "transactions": [ { "bank": "", "type": "expense", "amount": 0, "date": "YYYY-MM-DD", "time": "HH:mm", "categoryId": "", "subCategory": "", "contactId": "", "walletId": "", "content": "", "raw": "" } ] }
-
-Danh mục CHI (expense): ${JSON.stringify(expCats)}
-Danh mục THU (income): ${JSON.stringify(incCats)}
-Ví: ${JSON.stringify(wallets)}
-Đối tượng: ${JSON.stringify(contacts)}
-Ngày hôm nay: ${getTodayIsoDate()}`;
-      }
-
-      async function extractTransactionsWithAi(file) {
-        const imgPayload = await fileToOptimizedBase64(file);
-        const model = aiCfg.model || DEFAULT_AI_MODEL;
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiCfg.apiKey.trim())}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: buildAiExtractionPrompt() },
-                { inlineData: imgPayload }
-              ]
-            }],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: 'application/json'
-            }
-          })
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok) {
-          const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
-          throw new Error(msg);
-        }
-        const text = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || [])
-          .map(p => p.text || '').join('').trim();
-        const jsonMatch = text.match(/\{[\s\S]*\}/);
-        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : text);
-        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.transactions) ? parsed.transactions : []);
-        const fallbackWallet = (state.wallets || []).find(w => w.kind === 'bank') || state.wallets[0];
-
-        return arr.map(item => {
-          const type = item.type === 'income' ? 'income' : (item.type === 'transfer' ? 'transfer' : 'expense');
-          const amount = Math.round(Math.abs(Number(String(item.amount || 0).replace(/[.,\s]/g, '')))) || 0;
-          if (amount <= 0) return null;
-          const date = /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || '')) ? item.date : parseTransactionDate(String(item.date || item.raw || ''));
-          const time = /^\d{2}:\d{2}$/.test(String(item.time || '')) ? item.time : parseTransactionTime(String(item.time || item.raw || ''));
-          const bank = String(item.bank || 'Ngân hàng').trim();
-          const categoryId = type === 'transfer'
-            ? 'transfer'
-            : (state.categories.some(c => c.id === item.categoryId && c.type === type) ? item.categoryId : guessCategory(String(item.content || '') + ' ' + String(item.raw || ''), type));
-          const validSubs = type === 'transfer' ? [] : getSubCategories(categoryId);
-          const subCategory = (item.subCategory && validSubs.includes(item.subCategory)) ? item.subCategory : '';
-          const contactId = (item.contactId && (state.contacts || []).some(c => c.id === item.contactId && c.active !== false)) ? item.contactId : '';
-          const bankWallet = state.wallets.find(w => w.active !== false && w.name.toLowerCase().includes(bank.toLowerCase()));
-          const walletId = (item.walletId && state.wallets.some(w => w.id === item.walletId))
-            ? item.walletId
-            : (bankWallet ? bankWallet.id : (fallbackWallet ? fallbackWallet.id : ''));
-          const otherWallet = state.wallets.find(w => w.id !== walletId) || fallbackWallet;
-          const content = String(item.content || '').trim() || `Biến động ${bank}`;
-          const raw = String(item.raw || `${bank} ${date} ${time} ${type === 'income' ? '+' : '-'}${amount} VND ${content}`).trim();
-          return {
-            id: genId('n'),
-            status: 'pending',
-            bank,
-            raw,
-            type,
-            amount,
-            categoryId,
-            subCategory,
-            contactId,
-            walletId,
-            toWalletId: otherWallet ? otherWallet.id : walletId,
-            date,
-            time,
-            note: '',
-            content
-          };
-        }).filter(Boolean);
-      }
-
-      async function handleAiImageFiles(fileList) {
+      async function handleOcrFiles(fileList) {
         const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
         if (files.length === 0) return;
 
-        const keyInput = document.getElementById('aiApiKeyInput');
-        if (keyInput && keyInput.value.trim()) {
-          aiCfg.apiKey = keyInput.value.trim();
-          aiCfg.model = document.getElementById('aiModelSelect').value || DEFAULT_AI_MODEL;
-          saveAiCfg();
-        }
-        if (!aiCfg.apiKey || !aiCfg.apiKey.trim()) {
-          showToast('Vui lòng dán Gemini API Key trước khi đọc ảnh!');
-          if (keyInput) keyInput.focus();
-          return;
-        }
-
-        const previewRow = document.getElementById('aiPreviewRow');
-        const progWrap = document.getElementById('aiProgressWrap');
-        const progLabel = document.getElementById('aiProgressLabel');
-        const progPct = document.getElementById('aiProgressPct');
-        const progBar = document.getElementById('aiProgressBar');
+        const previewRow = document.getElementById('ocrPreviewRow');
+        const progWrap = document.getElementById('ocrProgressWrap');
+        const progLabel = document.getElementById('ocrProgressLabel');
+        const progPct = document.getElementById('ocrProgressPct');
+        const progBar = document.getElementById('ocrProgressBar');
+        const lang = document.getElementById('ocrLangSelect').value || 'vie+eng';
 
         previewRow.classList.remove('hidden');
         previewRow.innerHTML = files.map(f => {
           const u = URL.createObjectURL(f);
-          return `<div class="relative w-16 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0"><img src="${u}" alt="Ảnh giao dịch" class="w-full h-full object-cover" /></div>`;
+          return `<div class="relative w-16 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0"><img src="${u}" alt="Ảnh thông báo" class="w-full h-full object-cover" /></div>`;
         }).join('');
+
+        if (!window.Tesseract) {
+          showToast('Thư viện OCR chưa tải xong. Kiểm tra mạng và thử lại.');
+          return;
+        }
 
         progWrap.classList.remove('hidden');
         progBar.style.width = '5%';
         progPct.textContent = '5%';
-        progLabel.textContent = `Đang gửi ${files.length} ảnh cho AI đọc...`;
+        progLabel.textContent = `Đang chuẩn bị quét ${files.length} ảnh...`;
 
+        let allRawText = '';
         let totalFound = 0;
-        let failedCount = 0;
-        let lastErr = '';
+        let totalSkippedIncome = 0;
 
-        for (let i = 0; i < files.length; i++) {
-          const pct = Math.round((i / files.length) * 100);
-          progBar.style.width = Math.max(8, pct) + '%';
-          progPct.textContent = Math.max(8, pct) + '%';
-          progLabel.textContent = `AI đang phân tích ảnh ${i + 1}/${files.length}...`;
-          try {
-            const items = await extractTransactionsWithAi(files[i]);
-            items.forEach(item => {
-              state.notifQueue.unshift(item);
-              totalFound++;
+        try {
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            const res = await window.Tesseract.recognize(file, lang, {
+              logger: m => {
+                if (m.status === 'recognizing text') {
+                  const pct = Math.round(((i + (m.progress || 0)) / files.length) * 100);
+                  progBar.style.width = pct + '%';
+                  progPct.textContent = pct + '%';
+                  progLabel.textContent = `Đang đọc ảnh ${i + 1}/${files.length}...`;
+                } else if (m.status === 'loading language traineddata') {
+                  progLabel.textContent = `Đang tải gói ngôn ngữ OCR (${lang})...`;
+                }
+              }
             });
-          } catch (err) {
-            failedCount++;
-            lastErr = err && err.message ? err.message : 'Lỗi kết nối AI';
+            const text = (res && res.data && res.data.text) ? res.data.text.trim() : '';
+            if (text) {
+              allRawText += (allRawText ? '\n\n' : '') + text;
+              const parsed = splitNotificationsFromOcr(text);
+              totalSkippedIncome += parsed.skippedIncome;
+              parsed.items.forEach(item => {
+                state.notifQueue.unshift(item);
+                totalFound++;
+              });
+            }
           }
-        }
 
-        progBar.style.width = '100%';
-        progPct.textContent = '100%';
-        if (failedCount === files.length && lastErr) {
-          progLabel.textContent = `Không đọc được ảnh: ${lastErr}`;
-          showToast('Lỗi AI: ' + lastErr);
-        } else {
+          // Paste box removed in V7; OCR pushes directly to approval queue.
+          progBar.style.width = '100%';
+          progPct.textContent = '100%';
           progLabel.textContent = totalFound > 0
-            ? `Hoàn tất! AI đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt${failedCount > 0 ? ` (${failedCount} ảnh lỗi)` : ''}.`
-            : `AI đã đọc xong nhưng không thấy giao dịch hợp lệ trong ảnh.`;
-          saveStateLocalOnly();
+            ? `Hoàn tất! Đã tách được ${totalFound} giao dịch (Thu & Chi) chờ duyệt.`
+            : `Đã đọc xong ảnh nhưng không thấy giao dịch mới.`;
+
+          saveState();
           currentQueueTab = 'pending';
           renderAll();
-          showToast(totalFound > 0 ? `AI đã đọc được ${totalFound} giao dịch!` : 'Không tìm thấy giao dịch mới trong ảnh.');
+          showToast(totalFound > 0
+            ? `Quét thành công ${totalFound} khoản CHI${skipNote}!`
+            : `Không tìm thấy khoản CHI${skipNote}.`);
+        } catch (err) {
+          progLabel.textContent = 'Không quét được ảnh. Hãy thử ảnh rõ nét hơn hoặc kiểm tra kết nối mạng.';
+          showToast('Lỗi OCR khi đọc ảnh.');
         }
       }
 
@@ -4361,40 +4232,22 @@ Ngày hôm nay: ${getTodayIsoDate()}`;
       }
 
 
-      refreshAiCfgUI();
-      document.getElementById('aiSaveCfgBtn').addEventListener('click', () => {
-        aiCfg.apiKey = document.getElementById('aiApiKeyInput').value.trim();
-        aiCfg.model = document.getElementById('aiModelSelect').value || DEFAULT_AI_MODEL;
-        saveAiCfg();
-        showToast(aiCfg.apiKey ? 'Đã lưu cấu hình AI trên thiết bị này!' : 'Đã xóa API Key.');
-      });
-      document.getElementById('aiModelSelect').addEventListener('change', () => {
-        aiCfg.model = document.getElementById('aiModelSelect').value || DEFAULT_AI_MODEL;
-        saveAiCfg();
-      });
-      document.getElementById('aiToggleKeyBtn').addEventListener('click', () => {
-        const inp = document.getElementById('aiApiKeyInput');
-        const btn = document.getElementById('aiToggleKeyBtn');
-        const isPwd = inp.type === 'password';
-        inp.type = isPwd ? 'text' : 'password';
-        btn.textContent = isPwd ? 'Ẩn' : 'Hiện';
-      });
-      const aiInput = document.getElementById('aiFileInput');
-      aiInput.addEventListener('change', e => {
-        handleAiImageFiles(e.target.files);
+      const ocrInput = document.getElementById('ocrFileInput');
+      ocrInput.addEventListener('change', e => {
+        handleOcrFiles(e.target.files);
         e.target.value = '';
       });
-      const aiDropZone = document.getElementById('aiDropZone');
-      ['dragenter', 'dragover'].forEach(ev => aiDropZone.addEventListener(ev, e => {
+      const dropZone = document.getElementById('ocrDropZone');
+      ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => {
         e.preventDefault();
-        aiDropZone.classList.add('border-misa-600', 'bg-blue-100/60');
+        dropZone.classList.add('border-misa-600', 'bg-blue-100/60');
       }));
-      ['dragleave', 'drop'].forEach(ev => aiDropZone.addEventListener(ev, e => {
+      ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, e => {
         e.preventDefault();
-        aiDropZone.classList.remove('border-misa-600', 'bg-blue-100/60');
+        dropZone.classList.remove('border-misa-600', 'bg-blue-100/60');
       }));
-      aiDropZone.addEventListener('drop', e => {
-        if (e.dataTransfer && e.dataTransfer.files) handleAiImageFiles(e.dataTransfer.files);
+      dropZone.addEventListener('drop', e => {
+        if (e.dataTransfer && e.dataTransfer.files) handleOcrFiles(e.dataTransfer.files);
       });
 
       // V5 Amount readable preview + quick chips + templates
@@ -4554,13 +4407,6 @@ Ngày hôm nay: ${getTodayIsoDate()}`;
       document.getElementById('openSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('hidden'));
       document.getElementById('moreSettingsBtn').addEventListener('click', () => { document.getElementById('moreMenuSheet').classList.add('hidden'); document.getElementById('settingsModal').classList.remove('hidden'); });
       document.getElementById('settingsModalClose').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
-      document.getElementById('settingsModalCloseBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
-      document.getElementById('settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') e.currentTarget.classList.add('hidden'); });
-      document.getElementById('aiKeyStatusBadge').addEventListener('click', () => {
-        refreshAiCfgUI();
-        document.getElementById('settingsModal').classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
-      });
 
       document.getElementById('backupJsonBtn').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -4631,6 +4477,8 @@ Ngày hôm nay: ${getTodayIsoDate()}`;
         ).join('');
       }
 
+      const expandedCatIds = new Set();
+
       function renderCatsModal() {
         document.querySelectorAll('.cattab-btn').forEach(btn => {
           const active = btn.dataset.cattab === currentCatTab;
@@ -4639,19 +4487,45 @@ Ngày hôm nay: ${getTodayIsoDate()}`;
         });
         renderCatColorPicker();
         const items = state.categories.filter(c => c.type === currentCatTab);
-        document.getElementById('catsListContainer').innerHTML = items.map(c => `
-          <div class="py-2.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${c.color}18;color:${c.color}">
-                <i data-lucide="${c.icon}" class="w-4 h-4"></i>
+        document.getElementById('catsListContainer').innerHTML = items.map(c => {
+          const subs = getSubCategories(c.id);
+          const isOpen = expandedCatIds.has(c.id);
+          const subRows = isOpen ? `
+            <div class="mt-2 ml-4 pl-3 border-l-2 border-slate-200 space-y-1.5 pb-1">
+              ${subs.length === 0
+                ? `<p class="text-[11px] text-slate-400 py-1">Chưa có danh mục con nào.</p>`
+                : subs.map((sc, idx) => `
+                  <div class="flex items-center justify-between gap-2 py-1 px-2 rounded-lg bg-slate-50/80 hover:bg-slate-100/80">
+                    <span class="text-xs font-medium text-slate-700 truncate">• ${escapeHtml(sc)}</span>
+                    <div class="flex gap-1 shrink-0">
+                      <button type="button" data-edit-sub="${c.id}" data-sub-idx="${idx}" class="text-[11px] font-semibold text-misa-600 hover:bg-blue-50 px-2 py-0.5 rounded">Sửa</button>
+                      <button type="button" data-del-sub="${c.id}" data-sub-idx="${idx}" class="text-[11px] font-semibold text-rose-600 hover:bg-rose-50 px-2 py-0.5 rounded">Xóa</button>
+                    </div>
+                  </div>`).join('')}
+              <div class="flex items-center gap-1.5 pt-1">
+                <input type="text" data-new-sub-input="${c.id}" placeholder="Thêm danh mục con cho ${escapeHtml(c.name)}..." class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-misa-500/30" />
+                <button type="button" data-add-sub="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0">+ Thêm</button>
               </div>
-              <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</span>
-            </div>
-            <div class="flex gap-1.5 shrink-0">
-              <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg">Sửa</button>
-              <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Xóa</button>
-            </div>
-          </div>`).join('');
+            </div>` : '';
+          return `
+            <div class="py-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" data-toggle-subcats="${c.id}" class="flex items-center gap-2 min-w-0 flex-1 text-left group">
+                  <i data-lucide="${isOpen ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0"></i>
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${c.color}18;color:${c.color}">
+                    <i data-lucide="${c.icon}" class="w-4 h-4"></i>
+                  </div>
+                  <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 shrink-0">${subs.length} con</span>
+                </button>
+                <div class="flex gap-1 shrink-0">
+                  <button type="button" data-edit-cat="${c.id}" class="text-xs font-semibold text-misa-600 hover:bg-blue-50 px-2 py-1 rounded-lg">Sửa</button>
+                  <button type="button" data-del-cat="${c.id}" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">Xóa</button>
+                </div>
+              </div>
+              ${subRows}
+            </div>`;
+        }).join('');
         if (window.lucide) lucide.createIcons();
       }
 
@@ -4694,7 +4568,92 @@ Ngày hôm nay: ${getTodayIsoDate()}`;
         document.getElementById('catSubmitBtn').textContent = 'Thêm danh mục'; document.getElementById('catCancelEditBtn').classList.add('hidden');
         saveState(); renderCatsModal(); updateTxModalTypeUI(); renderAll();
       });
+      document.getElementById('catsListContainer').addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.dataset.newSubInput) {
+          e.preventDefault();
+          const catId = e.target.dataset.newSubInput;
+          const btn = document.querySelector(`[data-add-sub="${catId}"]`);
+          if (btn) btn.click();
+        }
+      });
       document.getElementById('catsListContainer').addEventListener('click', e => {
+        const tog = e.target.closest('[data-toggle-subcats]');
+        if (tog) {
+          const id = tog.dataset.toggleSubcats;
+          if (expandedCatIds.has(id)) expandedCatIds.delete(id);
+          else expandedCatIds.add(id);
+          renderCatsModal();
+          return;
+        }
+        const addSub = e.target.closest('[data-add-sub]');
+        if (addSub) {
+          const catId = addSub.dataset.addSub;
+          const inp = document.querySelector(`[data-new-sub-input="${catId}"]`);
+          const name = inp ? inp.value.trim() : '';
+          if (!name) return;
+          const list = ensureMutableSubList(catId);
+          if (list.some(x => x.toLowerCase() === name.toLowerCase())) {
+            showToast('Danh mục con này đã tồn tại.');
+            return;
+          }
+          list.push(name);
+          expandedCatIds.add(catId);
+          saveState();
+          renderCatsModal();
+          updateTxSubCategoryUI('');
+          showToast(`Đã thêm danh mục con "${name}"!`);
+          return;
+        }
+        const edSub = e.target.closest('[data-edit-sub]');
+        if (edSub) {
+          const catId = edSub.dataset.editSub;
+          const idx = parseInt(edSub.dataset.subIdx, 10);
+          const list = ensureMutableSubList(catId);
+          const oldName = list[idx];
+          if (!oldName) return;
+          const newName = (window.prompt('Đổi tên danh mục con:', oldName) || '').trim();
+          if (!newName || newName === oldName) return;
+          if (list.some((x, i) => i !== idx && x.toLowerCase() === newName.toLowerCase())) {
+            showToast('Tên danh mục con này đã tồn tại.');
+            return;
+          }
+          list[idx] = newName;
+          const resolved = LEGACY_CAT_MAP[catId] || catId;
+          (state.transactions || []).forEach(t => {
+            const tCat = LEGACY_CAT_MAP[t.categoryId] || t.categoryId;
+            if (tCat !== resolved) return;
+            if (t.subCategory === oldName) t.subCategory = newName;
+            else if (typeof t.note === 'string' && t.note.startsWith(`[${oldName}]`)) {
+              t.note = `[${newName}]` + t.note.slice(oldName.length + 2);
+            }
+          });
+          (state.notifQueue || []).forEach(n => {
+            if ((LEGACY_CAT_MAP[n.categoryId] || n.categoryId) === resolved && n.subCategory === oldName) {
+              n.subCategory = newName;
+            }
+          });
+          saveState();
+          renderCatsModal();
+          updateTxSubCategoryUI('');
+          renderAll();
+          showToast(`Đã đổi thành "${newName}"!`);
+          return;
+        }
+        const dlSub = e.target.closest('[data-del-sub]');
+        if (dlSub) {
+          const catId = dlSub.dataset.delSub;
+          const idx = parseInt(dlSub.dataset.subIdx, 10);
+          const list = ensureMutableSubList(catId);
+          const oldName = list[idx];
+          if (!oldName) return;
+          if (!window.confirm(`Xóa danh mục con "${oldName}" khỏi danh sách chọn?`)) return;
+          list.splice(idx, 1);
+          saveState();
+          renderCatsModal();
+          updateTxSubCategoryUI('');
+          showToast(`Đã xóa danh mục con "${oldName}".`);
+          return;
+        }
         const ed = e.target.closest('[data-edit-cat]');
         if (ed) {
           const c = state.categories.find(x => x.id === ed.dataset.editCat);
@@ -4714,6 +4673,8 @@ Ngày hôm nay: ${getTodayIsoDate()}`;
           const sameType = state.categories.filter(x => x.type === currentCatTab);
           if (sameType.length <= 1) { showToast('Cần giữ ít nhất 1 danh mục.'); return; }
           state.categories = state.categories.filter(x => x.id !== id);
+          if (state.subCategories && state.subCategories[id]) delete state.subCategories[id];
+          expandedCatIds.delete(id);
           saveState(); renderCatsModal(); updateTxModalTypeUI(); renderAll(); showToast('Đã xóa danh mục.');
         }
       });
