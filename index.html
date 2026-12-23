@@ -534,6 +534,34 @@
             </div>
           </div>
 
+          <!-- Per-Person Debt Summary (Full History + Remaining) -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Tổng hợp công nợ theo từng người</h3>
+                <p class="text-[11px] text-slate-500">Tổng vay / đã trả tính từ toàn bộ lịch sử giao dịch • Số còn lại theo Sổ Nợ. Nhấn vào tên để xem lịch sử.</p>
+              </div>
+              <div class="inline-flex bg-slate-100 rounded-lg p-0.5 gap-0.5">
+                <button type="button" data-dpfilter="all" class="dpfilter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition">Tất cả</button>
+                <button type="button" data-dpfilter="lent" class="dpfilter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition">Phải thu</button>
+                <button type="button" data-dpfilter="borrowed" class="dpfilter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition">Phải trả</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="text-[11px] text-slate-500 border-b border-slate-100">
+                  <tr>
+                    <th class="py-2 pr-3 font-semibold">Người</th>
+                    <th class="py-2 px-2 font-semibold text-right">Đã cho vay / Đi vay</th>
+                    <th class="py-2 px-2 font-semibold text-right">Đã thu / Đã trả</th>
+                    <th class="py-2 pl-2 font-semibold text-right">Còn lại (Sổ Nợ)</th>
+                  </tr>
+                </thead>
+                <tbody id="debtByPersonBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="inline-flex bg-white border border-slate-200 rounded-xl p-1 gap-1">
               <button data-dtab="lent" class="dtab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Cho vay</button>
@@ -3412,6 +3440,109 @@
         }).join('');
       }
 
+      let currentDebtPersonFilter = 'all';
+
+      function getDebtPersonSummaries() {
+        const map = new Map();
+        (state.debts || []).forEach(d => {
+          const key = normalizeTextNoAccent(d.person || '').trim();
+          if (!key) return;
+          if (!map.has(key)) {
+            map.set(key, {
+              key,
+              person: d.person.trim(),
+              debtIds: [],
+              lentCount: 0,
+              borrowedCount: 0,
+              lentRem: 0,
+              borrowedRem: 0,
+              histLent: 0,
+              histCollected: 0,
+              histBorrowed: 0,
+              histRepaid: 0,
+              txMap: new Map()
+            });
+          }
+          const entry = map.get(key);
+          entry.debtIds.push(d.id);
+          const rem = Math.max(0, (Number(d.principal) || 0) - (Number(d.paid) || 0));
+          if (d.type === 'lent') {
+            entry.lentCount++;
+            entry.lentRem += rem;
+          } else {
+            entry.borrowedCount++;
+            entry.borrowedRem += rem;
+          }
+          getDebtRelatedTransactions(d).forEach(tx => {
+            if (!entry.txMap.has(tx.id)) {
+              entry.txMap.set(tx.id, tx);
+              const cat = getCanonicalDebtCat(tx.categoryId);
+              const amt = Number(tx.amount) || 0;
+              if (cat === 'exp_cho_vay') entry.histLent += amt;
+              else if (cat === 'inc_thu_no') entry.histCollected += amt;
+              else if (cat === 'inc_di_vay') entry.histBorrowed += amt;
+              else if (cat === 'exp_tra_no') entry.histRepaid += amt;
+            }
+          });
+        });
+        return Array.from(map.values()).map(e => ({
+          ...e,
+          netRem: e.lentRem - e.borrowedRem,
+          transactions: Array.from(e.txMap.values()).sort((a, b) => (b.date + ' ' + (b.time || '')).localeCompare(a.date + ' ' + (a.time || '')))
+        })).sort((a, b) => Math.abs(b.netRem) - Math.abs(a.netRem));
+      }
+
+      function renderDebtByPersonSummary() {
+        const body = document.getElementById('debtByPersonBody');
+        if (!body) return;
+        document.querySelectorAll('.dpfilter-btn').forEach(btn => {
+          const active = btn.dataset.dpfilter === currentDebtPersonFilter;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('text-misa-600', active);
+          btn.classList.toggle('shadow-xs', active);
+          btn.classList.toggle('text-slate-500', !active);
+        });
+        let rows = getDebtPersonSummaries();
+        if (currentDebtPersonFilter === 'lent') rows = rows.filter(r => r.lentRem > 0 || (r.lentRem === 0 && r.borrowedRem === 0 && r.histLent > 0));
+        else if (currentDebtPersonFilter === 'borrowed') rows = rows.filter(r => r.borrowedRem > 0);
+        if (!rows.length) {
+          body.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Chưa có dữ liệu công nợ phù hợp.</td></tr>`;
+          return;
+        }
+        body.innerHTML = rows.map(r => {
+          const totalOut = [];
+          const totalDone = [];
+          if (r.histLent > 0 || r.lentRem > 0) {
+            totalOut.push(`<span class="text-emerald-700 font-semibold">Cho vay: ${fmtVND(r.histLent)}</span>`);
+            totalDone.push(`<span class="text-emerald-600">Đã thu: ${fmtVND(r.histCollected)}</span>`);
+          }
+          if (r.histBorrowed > 0 || r.borrowedRem > 0) {
+            totalOut.push(`<span class="text-rose-700 font-semibold">Đi vay: ${fmtVND(r.histBorrowed)}</span>`);
+            totalDone.push(`<span class="text-rose-600">Đã trả: ${fmtVND(r.histRepaid)}</span>`);
+          }
+          if (!totalOut.length) totalOut.push('<span class="text-slate-400">0 đ</span>');
+          if (!totalDone.length) totalDone.push('<span class="text-slate-400">0 đ</span>');
+          let remHtml = `<span class="font-bold text-slate-400">Đã xong</span>`;
+          if (r.lentRem > 0 && r.borrowedRem > 0) {
+            remHtml = `<div class="font-bold text-emerald-600">Thu: ${fmtVND(r.lentRem)}</div><div class="font-bold text-rose-600">Trả: ${fmtVND(r.borrowedRem)}</div>`;
+          } else if (r.lentRem > 0) {
+            remHtml = `<span class="font-extrabold text-emerald-600">Thu: ${fmtVND(r.lentRem)}</span>`;
+          } else if (r.borrowedRem > 0) {
+            remHtml = `<span class="font-extrabold text-rose-600">Trả: ${fmtVND(r.borrowedRem)}</span>`;
+          }
+          return `
+            <tr data-view-debt-person="${escapeHtml(r.key)}" class="hover:bg-blue-50/50 cursor-pointer transition">
+              <td class="py-2.5 pr-3">
+                <p class="font-bold text-slate-900">${escapeHtml(r.person)}</p>
+                <p class="text-[10px] text-slate-400">${r.debtIds.length} khoản • ${r.transactions.length} GD</p>
+              </td>
+              <td class="py-2.5 px-2 text-right space-y-0.5">${totalOut.map(x => `<div>${x}</div>`).join('')}</td>
+              <td class="py-2.5 px-2 text-right space-y-0.5">${totalDone.map(x => `<div>${x}</div>`).join('')}</td>
+              <td class="py-2.5 pl-2 text-right whitespace-nowrap">${remHtml}</td>
+            </tr>`;
+        }).join('');
+      }
+
       function renderDebtsView() {
         const nw = getNetWorthStats();
         document.getElementById('debtLentTotal').textContent = fmtVND(nw.lentRemaining);
@@ -3420,6 +3551,7 @@
         const netEl = document.getElementById('debtNetTotal');
         netEl.textContent = fmtVND(net, true);
         netEl.className = 'text-xl font-extrabold mt-1 ' + (net >= 0 ? 'text-emerald-600' : 'text-rose-600');
+        renderDebtByPersonSummary();
 
         document.querySelectorAll('.dtab-btn').forEach(btn => {
           const active = btn.dataset.dtab === currentDebtTab;
@@ -5915,11 +6047,42 @@
         const rem = Math.max(0, d.principal - d.paid);
         const isLent = d.type === 'lent';
         const related = getDebtRelatedTransactions(d);
+        const histPrincipal = related.filter(t => {
+          const c = getCanonicalDebtCat(t.categoryId);
+          return isLent ? c === 'exp_cho_vay' : c === 'inc_di_vay';
+        }).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const histPaid = related.filter(t => {
+          const c = getCanonicalDebtCat(t.categoryId);
+          return isLent ? c === 'inc_thu_no' : c === 'exp_tra_no';
+        }).reduce((s, t) => s + (Number(t.amount) || 0), 0);
         openTileDetailModal({
           title: `${isLent ? 'Cho vay' : 'Đi vay'}: ${d.person}`,
           subtitle: `${related.length} lần giao dịch liên quan`,
-          summaryHtml: `<div class="flex flex-wrap gap-4"><span>Gốc: <strong>${fmtVND(d.principal)}</strong></span><span>Đã ${isLent ? 'thu' : 'trả'}: <strong class="text-emerald-600">${fmtVND(d.paid)}</strong></span><span>Còn lại: <strong class="${isLent ? 'text-emerald-600' : 'text-rose-600'}">${fmtVND(rem)}</strong></span>${d.dueDate ? `<span>Hạn trả: <strong>${d.dueDate}</strong></span>` : ''}</div>`,
+          summaryHtml: `<div class="space-y-1.5 w-full"><div class="flex flex-wrap gap-4"><span>Còn lại (Sổ Nợ): <strong class="${isLent ? 'text-emerald-600' : 'text-rose-600'}">${fmtVND(rem)}</strong></span><span>Gốc sổ: <strong>${fmtVND(d.principal)}</strong></span><span>Đã ${isLent ? 'thu' : 'trả'} sổ: <strong>${fmtVND(d.paid)}</strong></span>${d.dueDate ? `<span>Hạn trả: <strong>${d.dueDate}</strong></span>` : ''}</div><div class="flex flex-wrap gap-4 text-[11px] text-slate-600 pt-1 border-t border-slate-200/80"><span>Lịch sử GD ${isLent ? 'cho vay' : 'đi vay'}: <strong>${fmtVND(histPrincipal)}</strong></span><span>Lịch sử GD đã ${isLent ? 'thu' : 'trả'}: <strong>${fmtVND(histPaid)}</strong></span></div></div>`,
           transactions: related
+        });
+      });
+
+      document.addEventListener('click', e => {
+        const fb = e.target.closest('.dpfilter-btn');
+        if (fb) {
+          currentDebtPersonFilter = fb.dataset.dpfilter;
+          renderDebtByPersonSummary();
+          return;
+        }
+        const pr = e.target.closest('[data-view-debt-person]');
+        if (!pr) return;
+        const key = pr.dataset.viewDebtPerson;
+        const summary = getDebtPersonSummaries().find(x => x.key === key);
+        if (!summary) return;
+        const parts = [];
+        if (summary.histLent > 0 || summary.lentRem > 0) parts.push(`<span>Tổng cho vay: <strong class="text-emerald-700">${fmtVND(summary.histLent)}</strong></span><span>Đã thu: <strong class="text-emerald-600">${fmtVND(summary.histCollected)}</strong></span><span>Còn phải thu: <strong class="text-emerald-600">${fmtVND(summary.lentRem)}</strong></span>`);
+        if (summary.histBorrowed > 0 || summary.borrowedRem > 0) parts.push(`<span>Tổng đi vay: <strong class="text-rose-700">${fmtVND(summary.histBorrowed)}</strong></span><span>Đã trả: <strong class="text-rose-600">${fmtVND(summary.histRepaid)}</strong></span><span>Còn phải trả: <strong class="text-rose-600">${fmtVND(summary.borrowedRem)}</strong></span>`);
+        openTileDetailModal({
+          title: `Tổng hợp công nợ: ${summary.person}`,
+          subtitle: `${summary.debtIds.length} khoản nợ • ${summary.transactions.length} giao dịch lịch sử`,
+          summaryHtml: `<div class="flex flex-wrap gap-x-4 gap-y-1.5">${parts.join('')}</div>`,
+          transactions: summary.transactions
         });
       });
 
