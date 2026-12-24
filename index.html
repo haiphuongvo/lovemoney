@@ -1377,7 +1377,11 @@
             <p class="text-xs font-bold text-emerald-800 uppercase tracking-wide">Tự động cập nhật Google Sheet</p>
             <span id="sheetSyncStatus" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-500">Chưa gắn URL</span>
           </div>
-          <p class="text-[11px] text-slate-600">Gắn URL Web App Google Apps Script 1 lần — mọi thay đổi (duyệt chi, thu/chi, nợ, ví, vàng/bạc) sẽ tự đẩy nền lên Sheet.</p>
+          <p class="text-[11px] text-slate-600">Gắn URL Web App Google Apps Script 1 lần — mọi thay đổi (duyệt chi, thu/chi, nợ, ví, vàng/bạc, danh mục) sẽ đẩy lên Sheet.</p>
+          <label class="flex items-center gap-2 text-[11px] font-semibold text-emerald-900 cursor-pointer">
+            <input id="sheetAutoSyncToggle" type="checkbox" checked class="rounded border-emerald-300 text-emerald-600" />
+            Tự động đồng bộ nền (tắt để chuyển dữ liệu từ MISA mà chưa ghi đè Sheet)
+          </label>
           <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs bg-white border border-emerald-200 rounded-lg focus:outline-none" />
           <div class="flex gap-2">
             <input id="sheetTokenInput" type="text" placeholder="SECRET_TOKEN" class="flex-1 px-3 py-2 text-xs bg-white border border-emerald-200 rounded-lg focus:outline-none" />
@@ -1400,6 +1404,16 @@
               Nhập JSON
               <input id="restoreJsonInput" type="file" accept="application/json,.json" class="hidden" />
             </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="settingsExportCatsCsvBtn" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+              CSV Danh mục
+            </button>
+            <button type="button" id="settingsBackupCatsSheetBtn" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+              Backup Danh mục → Sheet
+            </button>
           </div>
         </div>
 
@@ -1460,6 +1474,19 @@
             </div>
           </div>
         </form>
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+          <span class="text-[11px] font-semibold text-emerald-900">Sao lưu danh mục</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="exportCatsCsvBtn" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Xuất CSV
+            </button>
+            <button type="button" id="backupCatsSheetBtn" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+              Lưu lên Sheet
+            </button>
+          </div>
+        </div>
         <div id="catsListContainer" class="divide-y divide-slate-100"></div>
       </div>
     </div>
@@ -1720,6 +1747,7 @@
           recurring: [],
           assets: MISA_DATA.assets.map(a => ({ ...a })),
           debts: [{"id":"d_lent_1","type":"lent","person":"Chị hà Marina Bay","principal":1000000,"paid":0,"startDate":"2026-12-17","dueDate":"","walletId":"w_viettin","note":"Chốt số dư từ MISA (17/12/2026)"},{"id":"d_lent_2","type":"lent","person":"Mẹ Chồng","principal":772591,"paid":0,"startDate":"2026-12-17","dueDate":"","walletId":"w_viettin","note":"Chốt số dư từ MISA (17/12/2026)"},{"id":"d_lent_3","type":"lent","person":"Tiền Chung 55","principal":56000000,"paid":0,"startDate":"2026-12-17","dueDate":"","walletId":"w_viettin","note":"Chốt số dư từ MISA (17/12/2026)"},{"id":"d_lent_4","type":"lent","person":"Chị lành","principal":5000000,"paid":0,"startDate":"2026-12-17","dueDate":"","walletId":"w_viettin","note":"Chốt số dư từ MISA (17/12/2026)"},{"id":"d_lent_5","type":"lent","person":"Tiền Chung","principal":2316000,"paid":0,"startDate":"2026-12-17","dueDate":"","walletId":"w_viettin","note":"Chốt số dư từ MISA (17/12/2026)"},{"id":"d_bor_1","type":"borrowed","person":"Cha","principal":1412185427,"paid":0,"startDate":"2026-12-17","dueDate":"","walletId":"w_viettin","note":"Chốt số dư từ MISA (17/12/2026)"},{"id":"d_bor_2","type":"borrowed","person":"Daddy","principal":55000000,"paid":0,"startDate":"2026-12-17","dueDate":"","walletId":"w_viettin","note":"Chốt số dư từ MISA (17/12/2026)"}],
+          subCategories: {},
           transactions: MISA_DATA.transactions.map(t => ({ ...t })),
           notifQueue: []
         };
@@ -1787,6 +1815,7 @@
                 categoryBudgets: parsed.categoryBudgets && typeof parsed.categoryBudgets === 'object' ? parsed.categoryBudgets : def.categoryBudgets,
                 goals: Array.isArray(parsed.goals) ? parsed.goals : def.goals,
                 categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : def.categories,
+                subCategories: parsed.subCategories && typeof parsed.subCategories === 'object' ? parsed.subCategories : {},
                 contacts: Array.isArray(parsed.contacts) ? parsed.contacts : def.contacts,
                 templates: Array.isArray(parsed.templates) ? parsed.templates : def.templates,
                 wallets: parsed.wallets,
@@ -1814,16 +1843,41 @@
         updateSheetStatusBadge();
       }
 
-      function updateSheetStatusBadge() {
+      function updateSheetStatusBadge(customState = '') {
         const el = document.getElementById('sheetSyncStatus');
         if (!el) return;
-        if (sheetCfg.url && sheetCfg.url.startsWith('https://')) {
-          el.textContent = 'Đang tự động cập nhật';
-          el.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
-        } else {
+        if (!sheetCfg.url || !sheetCfg.url.startsWith('https://')) {
           el.textContent = 'Chưa gắn URL';
-          el.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+          el.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+          return;
         }
+        if (customState === 'syncing') {
+          el.textContent = 'Đang đồng bộ...';
+          el.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-misa-700';
+          return;
+        }
+        if (customState === 'conflict') {
+          el.textContent = 'Xung đột bản Cloud';
+          el.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700';
+          return;
+        }
+        if (customState === 'error') {
+          el.textContent = 'Lỗi đồng bộ';
+          el.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700';
+          return;
+        }
+        if (sheetCfg.autoSync === false) {
+          el.textContent = 'Đang tạm dừng';
+          el.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+          return;
+        }
+        if (lastSyncedAt) {
+          const t = new Date(lastSyncedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+          el.textContent = `Tự đồng bộ • ${t}`;
+        } else {
+          el.textContent = 'Đang tự động cập nhật';
+        }
+        el.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
       }
 
       const AI_CFG_KEY = 'so_thu_chi_misa_ai_cfg';
@@ -1976,9 +2030,27 @@
             if (!silent) showToast('Trên Google Drive chưa có bản lưu nào. Hãy bấm "Đẩy lên Sheet" lần đầu trước!');
             return false;
           }
-          state = payload.data;
+          const def = buildDefaultState();
+          const pd = payload.data || {};
+          state = {
+            monthlyBudget: Number(pd.monthlyBudget) || def.monthlyBudget,
+            categoryBudgets: pd.categoryBudgets && typeof pd.categoryBudgets === 'object' ? pd.categoryBudgets : {},
+            goals: Array.isArray(pd.goals) ? pd.goals : [],
+            categories: Array.isArray(pd.categories) && pd.categories.length ? pd.categories : def.categories,
+            subCategories: pd.subCategories && typeof pd.subCategories === 'object' ? pd.subCategories : {},
+            contacts: Array.isArray(pd.contacts) ? pd.contacts : [],
+            templates: Array.isArray(pd.templates) ? pd.templates : [],
+            wallets: Array.isArray(pd.wallets) ? pd.wallets : def.wallets,
+            recurring: Array.isArray(pd.recurring) ? pd.recurring : [],
+            assets: Array.isArray(pd.assets) ? pd.assets : [],
+            debts: Array.isArray(pd.debts) ? pd.debts : [],
+            transactions: Array.isArray(pd.transactions) ? pd.transactions : [],
+            notifQueue: Array.isArray(pd.notifQueue) ? pd.notifQueue : []
+          };
+          invalidateSubCatCache();
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           if (payload.updatedAt) setLastSyncedAt(payload.updatedAt);
+          updateSheetStatusBadge();
           renderAll();
           const bText = document.getElementById('bannerSyncText');
           if (bText && payload.updatedAt) {
@@ -2011,6 +2083,7 @@
           return;
         }
         isCloudSyncing = true;
+        updateSheetStatusBadge('syncing');
         const nowIso = new Date().toISOString();
         const baseTs = lastSyncedAt;
         try {
@@ -2025,38 +2098,47 @@
               force: force,
               summary: {
                 netWorth: getNetWorthStats().netWorth,
-                walletsCount: state.wallets.length,
-                txCount: state.transactions.length,
-                debtsCount: state.debts.length,
-                assetsCount: state.assets.length
+                walletsCount: (state.wallets || []).length,
+                txCount: (state.transactions || []).length,
+                debtsCount: (state.debts || []).length,
+                assetsCount: (state.assets || []).length,
+                categoriesCount: (state.categories || []).length,
+                contactsCount: (state.contacts || []).length,
+                goalsCount: (state.goals || []).length,
+                recurringCount: (state.recurring || []).length,
+                templatesCount: (state.templates || []).length,
+                monthlyBudget: Number(state.monthlyBudget) || 0
               },
               data: state
             })
           });
           const out = await res.json().catch(() => null);
           if (out && out.conflict) {
-            if (showFeedback) {
-              showToast('Cloud có bản mới hơn. Bấm "Tải bản mới" nếu bạn muốn lấy dữ liệu từ thiết bị khác.');
-            }
-            if (out.updatedAt) setLastSyncedAt(out.updatedAt);
+            updateSheetStatusBadge('conflict');
+            showToast('Cloud có bản mới hơn nên chưa ghi đè. Bấm "Tải về" hoặc "Đẩy lên" thủ công trong Cài đặt.');
             return;
           }
           if (out && out.ok) {
             setLastSyncedAt(out.updatedAt || nowIso);
+            updateSheetStatusBadge();
             const bText = document.getElementById('bannerSyncText');
             if (bText) {
               const tStr = new Date(lastSyncedAt).toLocaleString('vi-VN');
               bText.innerHTML = `Đã đồng bộ 2 chiều mới nhất lúc <strong>${tStr}</strong> (${state.transactions.length} GD).`;
             }
-            if (showFeedback) showToast(`Đã đồng bộ ${state.transactions.length} giao dịch lên Sheet & Drive!`);
-          } else if (showFeedback) {
-            showToast('Phản hồi lỗi từ Sheet: ' + (out && out.error ? out.error : 'Kiểm tra Apps Script V6/Token'));
+            if (showFeedback) {
+              showToast(`Đã đồng bộ toàn bộ lên Sheet: ${(state.wallets||[]).length} ví, ${(state.categories||[]).length} danh mục, ${(state.contacts||[]).length} đối tượng, ${(state.debts||[]).length} nợ, ${(state.transactions||[]).length} GD!`);
+            }
+          } else {
+            updateSheetStatusBadge('error');
+            if (showFeedback) showToast('Phản hồi lỗi từ Sheet: ' + (out && out.error ? out.error : 'Kiểm tra Apps Script V6/Token'));
           }
         } catch (err) {
+          updateSheetStatusBadge('error');
           if (showFeedback) showToast('Đã gửi yêu cầu (nếu Sheet chưa đổi, hãy kiểm tra Apps Script V6, quyền Drive & Truy cập: Bất kỳ ai).');
         } finally {
           isCloudSyncing = false;
-          if (pendingCloudSync) {
+          if (pendingCloudSync && sheetCfg.autoSync !== false) {
             pendingCloudSync = false;
             scheduleAutoSyncSheet();
           }
@@ -2065,10 +2147,22 @@
 
       let sheetAutoTimer = null;
       function scheduleAutoSyncSheet() {
+        if (sheetCfg.autoSync === false) return;
         if (!sheetCfg.url || !sheetCfg.url.startsWith('https://')) return;
         clearTimeout(sheetAutoTimer);
-        sheetAutoTimer = setTimeout(() => { pushFullStateToCloud(false, false); }, 5000);
+        sheetAutoTimer = setTimeout(() => {
+          sheetAutoTimer = null;
+          pushFullStateToCloud(false, false);
+        }, 1500);
       }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && sheetAutoTimer && sheetCfg.autoSync !== false) {
+          clearTimeout(sheetAutoTimer);
+          sheetAutoTimer = null;
+          pushFullStateToCloud(false, false);
+        }
+      });
 
       function flushLocalState() {
         clearTimeout(lastLocalSaveTimer);
@@ -4804,12 +4898,95 @@
 
       document.getElementById('sheetUrlInput').value = sheetCfg.url || '';
       document.getElementById('sheetTokenInput').value = sheetCfg.token || '';
+      const sheetAutoToggleEl = document.getElementById('sheetAutoSyncToggle');
+      if (sheetAutoToggleEl) {
+        sheetAutoToggleEl.checked = sheetCfg.autoSync !== false;
+        sheetAutoToggleEl.addEventListener('change', () => {
+          sheetCfg.autoSync = !!sheetAutoToggleEl.checked;
+          if (!sheetCfg.autoSync && sheetAutoTimer) {
+            clearTimeout(sheetAutoTimer);
+            sheetAutoTimer = null;
+          }
+          saveSheetCfg();
+          updateSheetStatusBadge();
+          showToast(sheetCfg.autoSync ? 'Đã bật lại tự động đồng bộ Sheet.' : 'Đã tạm dừng tự động đồng bộ nền.');
+        });
+      }
       updateSheetStatusBadge();
       document.getElementById('saveSheetCfgBtn').addEventListener('click', () => {
         sheetCfg.url = document.getElementById('sheetUrlInput').value.trim();
         sheetCfg.token = document.getElementById('sheetTokenInput').value.trim();
+        if (sheetAutoToggleEl) sheetCfg.autoSync = !!sheetAutoToggleEl.checked;
         saveSheetCfg();
         showToast('Đã lưu cấu hình Google Sheet!');
+      });
+
+      function exportCategoriesCsv() {
+        const header = ['ID', 'ThuTu', 'Ten', 'Loai', 'DanhMucCha', 'HanMucThang', 'Icon', 'Mau'];
+        const cBudgets = state.categoryBudgets || {};
+        const typeLabel = t => t === 'expense' ? 'Chi' : (t === 'income' ? 'Thu' : 'Chuyển khoản');
+        const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const rows = [];
+        let order = 1;
+        (state.categories || []).forEach(c => {
+          rows.push([
+            esc(c.id),
+            order++,
+            esc(c.name || ''),
+            esc(typeLabel(c.type)),
+            esc(''),
+            Number(cBudgets[c.id]) || 0,
+            esc(c.icon || 'tag'),
+            esc(c.color || '#64748b')
+          ].join(','));
+          const subs = (state.subCategories && Array.isArray(state.subCategories[c.id])) ? state.subCategories[c.id] : [];
+          subs.forEach((subName, si) => {
+            rows.push([
+              esc(`${c.id}__sub_${si + 1}`),
+              order++,
+              esc(subName),
+              esc(typeLabel(c.type)),
+              esc(c.name || c.id),
+              0,
+              esc(c.icon || 'tag'),
+              esc(c.color || '#64748b')
+            ].join(','));
+          });
+        });
+        const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `danh_muc_backup_${getTodayIsoDate()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Đã xuất ${rows.length} dòng (gồm cả danh mục con) ra file CSV!`);
+      }
+
+      async function backupCategoriesToSheet(btnEl) {
+        if (!sheetCfg.url || !sheetCfg.url.startsWith('https://')) {
+          showToast('Vui lòng dán URL Web App Google Apps Script trong Cài đặt trước.');
+          return;
+        }
+        const orig = btnEl ? btnEl.innerHTML : '';
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Đang lưu...'; }
+        try {
+          await pushFullStateToCloud(true, true);
+        } finally {
+          if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = orig; }
+        }
+      }
+
+      ['exportCatsCsvBtn', 'settingsExportCatsCsvBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', exportCategoriesCsv);
+      });
+      ['backupCatsSheetBtn', 'settingsBackupCatsSheetBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', () => backupCategoriesToSheet(el));
       });
       const syncNowBtn = document.getElementById('syncNowSheetBtn');
       if (syncNowBtn) {
