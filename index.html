@@ -1882,6 +1882,7 @@
 
       const AI_CFG_KEY = 'so_thu_chi_misa_ai_cfg';
       const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+      const GEMINI_FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
       const AI_DEFAULT_MODELS = {
         gemini: GEMINI_DEFAULT_MODEL
       };
@@ -2015,10 +2016,14 @@
         const tokenParam = `token=${encodeURIComponent(sheetCfg.token || '')}`;
         try {
           if (silent) {
+            if (sheetAutoTimer || isCloudSyncing) return false;
             const metaRes = await fetch(`${sheetCfg.url}${sep}action=get_meta&${tokenParam}`);
             const meta = await metaRes.json().catch(() => null);
             if (!meta || !meta.ok) return false;
-            if (!meta.updatedAt || (lastSyncedAt && meta.updatedAt <= lastSyncedAt)) return false;
+            let hasLocal = false;
+            try { hasLocal = !!localStorage.getItem(STORAGE_KEY); } catch (e) {}
+            if (!meta.updatedAt) return false;
+            if (hasLocal && lastSyncedAt && meta.updatedAt <= lastSyncedAt) return false;
           }
           const res = await fetch(`${sheetCfg.url}${sep}action=get_state&${tokenParam}`);
           const payload = await res.json().catch(() => null);
@@ -2057,7 +2062,7 @@
             const tStr = new Date(payload.updatedAt).toLocaleString('vi-VN');
             bText.innerHTML = `Đã đồng bộ 2 chiều mới nhất lúc <strong>${tStr}</strong> (${state.transactions.length} GD).`;
           }
-          showToast(silent ? 'Đã tự động tải bản mới nhất từ thiết bị khác!' : `Đã tải bản mới nhất (${state.transactions.length} GD)!`);
+          showToast(silent ? `Đã tự động đồng bộ từ Sheet (${(state.transactions||[]).length} GD, ${(state.categories||[]).length} DM)!` : `Đã tải bản mới nhất (${(state.transactions||[]).length} GD, ${(state.categories||[]).length} DM)!`);
           return true;
         } catch (err) {
           if (!silent) showToast('Chưa tải được dữ liệu (hãy chắc chắn đã cập nhật Apps Script V6 & cấp quyền Drive).');
@@ -2862,6 +2867,40 @@
         }
       }
 
+      async function callGeminiWithRetry(apiKey, bodyObj) {
+        const models = Array.isArray(GEMINI_FALLBACK_MODELS) && GEMINI_FALLBACK_MODELS.length
+          ? GEMINI_FALLBACK_MODELS
+          : [GEMINI_DEFAULT_MODEL];
+        let lastErr = null;
+        for (const m of models) {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const resp = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(bodyObj)
+            });
+            if (resp.ok) {
+              return await resp.json();
+            }
+            const errBody = await resp.text().catch(() => '');
+            lastErr = new Error(
+              resp.status === 503
+                ? 'Máy chủ Gemini đang quá tải tạm thời (503). Vui lòng thử lại sau ít giây.'
+                : `Gemini API lỗi (${resp.status}): ${errBody.slice(0, 180)}`
+            );
+            // Retry on transient overload / rate limit / gateway errors
+            if ([429, 500, 503, 504].includes(resp.status)) {
+              await new Promise(r => setTimeout(r, attempt === 0 ? 1200 : 2000));
+              continue;
+            }
+            // Non-retryable error (e.g. 400/401/403 bad API key) -> throw immediately
+            throw lastErr;
+          }
+        }
+        throw lastErr || new Error('Không thể kết nối Gemini API.');
+      }
+
       async function callAiVisionExtract(file) {
         const provider = 'gemini';
         const apiKey = (aiCfg.apiKey || '').trim();
@@ -2902,28 +2941,18 @@
         let rawResponseText = '';
 
         if (provider === 'gemini') {
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const resp = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: promptText },
-                  { inlineData: { mimeType: imgData.mimeType, data: imgData.base64 } }
-                ]
-              }],
-              generationConfig: {
-                temperature: 0.1,
-                responseMimeType: 'application/json'
-              }
-            })
+          const data = await callGeminiWithRetry(apiKey, {
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inlineData: { mimeType: imgData.mimeType, data: imgData.base64 } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json'
+            }
           });
-          if (!resp.ok) {
-            const errBody = await resp.text().catch(() => '');
-            throw new Error(`Gemini API lỗi (${resp.status}): ${errBody.slice(0, 180)}`);
-          }
-          const data = await resp.json();
           rawResponseText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
         } else {
           const baseUrl = provider === 'custom'
@@ -4864,16 +4893,7 @@
           testAiCfgBtn.textContent = 'Đang thử...';
           testAiCfgBtn.disabled = true;
           try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_DEFAULT_MODEL)}:generateContent?key=${encodeURIComponent(aiCfg.apiKey)}`;
-            const r = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply OK' }] }] })
-            });
-            if (!r.ok) {
-              const t = await r.text().catch(() => '');
-              throw new Error(`HTTP ${r.status}: ${t.slice(0, 180)}`);
-            }
+            await callGeminiWithRetry(aiCfg.apiKey, { contents: [{ parts: [{ text: 'Reply OK' }] }] });
             saveAiCfg();
             showToast('Kết nối Gemini thành công! Đã tự lưu Key.');
           } catch (err) {
@@ -5665,7 +5685,6 @@
           ctSel.innerHTML = buildContactOptions(prevVal, '-- Không chọn --');
         }
         renderAll();
-      setTimeout(() => { pullFullStateFromCloud(true); }, 1500);
       });
       document.getElementById('contactCancelEditBtn').addEventListener('click', () => {
         document.getElementById('contactEditId').value = ''; document.getElementById('contactForm').reset();
@@ -6265,6 +6284,16 @@
 
       applyDarkMode();
       switchView('dashboard');
+
+      // Tự động kéo dữ liệu mới nhất từ Google Sheet khi mở lại webapp (đồng bộ 2 chiều thật)
+      if (sheetCfg.autoSync !== false && sheetCfg.url && sheetCfg.url.startsWith('https://')) {
+        setTimeout(() => { pullFullStateFromCloud(true); }, 600);
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && sheetCfg.autoSync !== false && sheetCfg.url && sheetCfg.url.startsWith('https://')) {
+          pullFullStateFromCloud(true);
+        }
+      });
     })();
   </script>
 </body>
